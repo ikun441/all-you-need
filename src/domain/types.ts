@@ -24,6 +24,7 @@ export interface PlatformDescriptor {
 
 export interface TaskInput {
   platform: PlatformId;
+  accountId?: string;
   kind: TaskKind;
   target?: string;
   commentId?: string;

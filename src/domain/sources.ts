@@ -56,9 +56,9 @@ export const sourceProjects: SourceProject[] = [
     caveat: "非 MIT；如纳入需保留 Apache-2.0 许可和 NOTICE 等要求。",
   },
   {
-    id: "matrix-media", name: "MatrixMedia", repo: "hanliang97/MatrixMedia", commit: "f2064512415fd7364f82d2945d550a3bf4be8296", commitDate: "2026-12-14", license: "GPL-2.0", disposition: "excluded",
-    platforms: ["抖音", "视频号", "快手"], summary: "有多个平台的评论读取、回复能力。",
-    caveat: "因 GPL-2.0 与本项目 MIT 优先的集成边界冲突，不复制、不作为运行依赖。",
+    id: "matrix-media", name: "MatrixMedia", repo: "hanliang97/MatrixMedia", commit: "f2064512415fd7364f82d2945d550a3bf4be8296", commitDate: "2026-12-14", license: "GPL-2.0", disposition: "reference_only",
+    platforms: ["抖音", "视频号", "快手"], summary: "多平台评论读取与回复的 GPL 项目，可用于观察能力边界。",
+    caveat: "仅作接口与能力参考；不复制源码，也不作为运行依赖。GPL-2.0-only 代码不能直接并入 GPL-3.0-or-later 项目。",
   },
   {
     id: "bilibili-apis", name: "BilibiliApis", repo: "cv-cat/BilibiliApis", commit: "0234d8188b40314d011358d60424bb88fd291a1f", commitDate: "2026-10-07", license: "Unlicensed", disposition: "excluded",
@@ -66,8 +66,8 @@ export const sourceProjects: SourceProject[] = [
     caveat: "仓库未声明许可证，不复制或分发其代码；优先采用许可清晰的 catbus 适配器。",
   },
   {
-    id: "xianyu-mcp-server", name: "xianyu-mcp-server", repo: "DoLovya/xianyu-mcp-server", commit: "0c5ab05892370ad01947120ed802a6c225c886e5", commitDate: "2026-08-24", license: "GPL-3.0 (README claim)", disposition: "excluded",
+    id: "xianyu-mcp-server", name: "xianyu-mcp-server", repo: "DoLovya/xianyu-mcp-server", commit: "0c5ab05892370ad01947120ed802a6c225c886e5", commitDate: "2026-08-24", license: "GPL-3.0 (README claim)", disposition: "reference_only",
     platforms: ["闲鱼"], summary: "商品和交易会话消息 MCP 工具。",
-    caveat: "README 声明 GPL-3.0，但 GitHub license metadata 为 NOASSERTION；不作为公开评论能力来源，也不并入本仓库。",
+    caveat: "仅作交易会话接口参考；README 声明 GPL-3.0，但 GitHub license metadata 为 NOASSERTION，需复核；不并入代码。",
   },
 ];

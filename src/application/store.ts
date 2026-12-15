@@ -11,10 +11,13 @@ export class Store {
     const dbPath = path === ":memory:" ? path : resolve(path);
     if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
     this.db = new DatabaseSync(dbPath);
-    this.db.exec("PRAGMA journal_mode = WAL;\nCREATE TABLE IF NOT EXISTS tasks (\n id TEXT PRIMARY KEY, platform TEXT NOT NULL, kind TEXT NOT NULL,\n target TEXT, comment_id TEXT, text TEXT, title TEXT, status TEXT NOT NULL, mode TEXT NOT NULL,\n created_at TEXT NOT NULL, note TEXT NOT NULL\n);");
+    this.db.exec("PRAGMA journal_mode = WAL;\nCREATE TABLE IF NOT EXISTS tasks (\n id TEXT PRIMARY KEY, platform TEXT NOT NULL, account_id TEXT, kind TEXT NOT NULL,\n target TEXT, comment_id TEXT, text TEXT, title TEXT, status TEXT NOT NULL, mode TEXT NOT NULL,\n created_at TEXT NOT NULL, note TEXT NOT NULL\n);");
     const columns = this.db.prepare("PRAGMA table_info(tasks)").all() as Array<{ name: string }>;
     if (!columns.some((column) => column.name === "comment_id")) {
       this.db.exec("ALTER TABLE tasks ADD COLUMN comment_id TEXT");
+    }
+    if (!columns.some((column) => column.name === "account_id")) {
+      this.db.exec("ALTER TABLE tasks ADD COLUMN account_id TEXT");
     }
   }
 
@@ -27,8 +30,9 @@ export class Store {
       createdAt: new Date().toISOString(),
       note: "演示任务已保存；没有调用真实平台接口。",
     };
-    this.db.prepare("INSERT INTO tasks(id, platform, kind, target, comment_id, text, title, status, mode, created_at, note) VALUES (@id, @platform, @kind, @target, @commentId, @text, @title, @status, @mode, @createdAt, @note)").run({
+    this.db.prepare("INSERT INTO tasks(id, platform, account_id, kind, target, comment_id, text, title, status, mode, created_at, note) VALUES (@id, @platform, @accountId, @kind, @target, @commentId, @text, @title, @status, @mode, @createdAt, @note)").run({
       ...record,
+      accountId: record.accountId ?? null,
       target: record.target ?? null,
       commentId: record.commentId ?? null,
       text: record.text ?? null,
@@ -43,6 +47,7 @@ export class Store {
     return rows.map((row) => ({
       id: String(row.id),
       platform: String(row.platform) as TaskRecord["platform"],
+      accountId: row.account_id == null ? undefined : String(row.account_id),
       kind: String(row.kind) as TaskRecord["kind"],
       target: row.target == null ? undefined : String(row.target),
       commentId: row.comment_id == null ? undefined : String(row.comment_id),

@@ -3,9 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "dev": "tsx watch src/web/main.ts",
+    "dev": "tsx watch src/web/dev.ts",
     "start": "tsx src/web/main.ts",
     "mcp": "tsx src/mcp/main.ts",
     "typecheck": "tsc --noEmit",
@@ -21,5 +23,6 @@
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2"
-  }
+  },
+  "license": "GPL-3.0-or-later"
 }
