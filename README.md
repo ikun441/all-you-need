@@ -15,7 +15,7 @@
 
 ## 运行
 
-需要 Node.js 22+（使用内置 node:sqlite）。
+需要 Node.js 22.13+（使用无需实验开关的内置 node:sqlite）。
 
     npm install
     npm run typecheck
