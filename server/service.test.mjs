@@ -73,6 +73,13 @@ test('统一后端经过真实子进程端口与 HTTP 路由的隔离验证',asy
     assert.equal((await svc.getTask(pending.id)).task.status,'cancelled');
     await svc.deleteTask(task.id);await assert.rejects(svc.getTaskResults(task.id),{code:'TASK_NOT_FOUND'});
   });
+  await t.test('闲鱼消息回退的真实验证证据会显示在平台状态',async()=>{
+    const { updateState } = await import('./storage.mjs');
+    await updateState(state => { state.verifications = [{ platform:'xianyu', kind:'message', provider:'pyxianyu', status:'succeeded', at:new Date().toISOString(), taskId:'fallback-task' }]; });
+    const xianyu = (await svc.listPlatforms()).platforms.find(platform => platform.id === 'xianyu');
+    assert.equal(xianyu.tasks.message.liveVerified, true);
+    assert.equal(xianyu.tasks.message.lastExecution.provider, 'pyxianyu');
+  });
   await t.test('任务修改锁阻止删除与执行交错',async()=>{
     const{task}=await svc.createTask({platform:'douyin',kind:'collect',accountId:account.id,payload:{searchTerm:'猫',searchTime:'all',targetCount:1}});
     const deleting=svc.deleteTask(task.id);

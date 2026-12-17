@@ -31,7 +31,7 @@ Cookie 和扫码会话凭证统一由 Catbus 写入其本机凭证目录；本�
 
 ## API 与 MCP
 
-Web API 位于 `/api`，包括 `/api/health`、`/api/platforms`、`/api/accounts`、`/api/tasks`、`/api/logs`、`/api/dependencies`、`/api/verification` 和 `/api/mcp/settings`。Cookie、扫码、账号重命名和删除等账号路由见 `server/http.mjs`。账号凭证不会出现在读取账号的 API 响应中。
+Web API 位于 `/api`，包括 `/api/health`、`/api/platforms`、`/api/accounts`、`/api/tasks`、`/api/logs`、`/api/dependencies`、`/api/verification` 和 `/api/mcp/settings`。Cookie、扫码、账号重命名和删除等账号路由见 `server/http.mjs`。账号凭证不会出现在读取账号的 API 响应中；包含 HTTP MCP Bearer token 的设置接口只能从本机 loopback 管理。
 
 本机 Agent 可在项目目录运行 `npm run mcp:stdio` 启动 stdio MCP；它连接 `http://127.0.0.1:3417`，可通过 `ALL_YOU_NEED_API_URL` 指向其他工作台地址。工具包含 `list_platforms`、`list_accounts`、`get_account`、`list_tasks`、`list_operation_logs`、`create_task` 和 `execute_task`。HTTP 与 stdio MCP 共用一份工具 schema；五类任务的条件必填字段由 schema 和后端契约校验。stdio 能读取自定义 API URL 的嵌套错误信息。MCP 页面可配置带 Bearer 令牌的 HTTP MCP 监听地址、端口和路径。跨设备监听需要选择局域网地址并配置访问令牌。
 

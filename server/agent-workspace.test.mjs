@@ -49,6 +49,30 @@ test("Agent HTTP file routes require a loopback connection", async () => {
   assert.equal(JSON.parse(response.body).error.code, "AGENT_LOOPBACK_ONLY");
 });
 
+test("HTTP writes reject a non-local Host even when Origin matches it", async () => {
+  const response = mockResponse();
+  await handleApiRequest(mockRequest("/api/tasks", { method: "POST", headers: { host: "attacker.example", origin: "http://attacker.example", "content-type": "application/json" }, body: Buffer.from("{}") }), response);
+  assert.equal(response.status, 403);
+  assert.equal(JSON.parse(response.body).error.code, "ORIGIN_REJECTED");
+});
+
+test("HTTP writes accept a matching IPv6 loopback Host", async () => {
+  const response = mockResponse();
+  await handleApiRequest(mockRequest("/api/tasks", { method: "POST", headers: { host: "[::1]:3417", origin: "http://[::1]:3417", "content-type": "application/json" }, address: "::1", body: Buffer.from("{}") }), response);
+  assert.notEqual(JSON.parse(response.body).error?.code, "ORIGIN_REJECTED");
+});
+
+test("MCP settings are readable only from loopback", async () => {
+  const response = mockResponse();
+  await handleApiRequest(mockRequest("/api/mcp/settings", { headers: { host: "192.168.1.10", origin: "http://192.168.1.10" }, address: "192.168.1.20" }), response);
+  assert.equal(response.status, 403);
+  assert.equal(JSON.parse(response.body).error.code, "MCP_SETTINGS_LOOPBACK_ONLY");
+  const writeResponse = mockResponse();
+  await handleApiRequest(mockRequest("/api/mcp/settings", { method: "POST", headers: { host: "192.168.1.10", origin: "http://192.168.1.10", "content-type": "application/json" }, address: "192.168.1.20", body: Buffer.from("{}") }), writeResponse);
+  assert.equal(writeResponse.status, 403);
+  assert.equal(JSON.parse(writeResponse.body).error.code, "MCP_SETTINGS_LOOPBACK_ONLY");
+});
+
 test("Agent JSON routes reject non-object payloads without leaking an internal error", async () => {
   const response = mockResponse();
   await handleApiRequest(mockRequest("/api/agent/ask", { method: "POST", headers: { "content-type": "application/json" }, body: Buffer.from("null") }), response);

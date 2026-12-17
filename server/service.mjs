@@ -95,6 +95,17 @@ function commandEntry(catalog, resource, action) {
   return commands.find(command => command.resource === resource && command.action === action) || null;
 }
 
+function latestVerification(verifications, platform, kind, providers) {
+  const allowed = new Set(providers.filter(Boolean));
+  return (verifications || [])
+    .filter(value => value.platform === platform && value.kind === kind && allowed.has(value.provider))
+    .sort((left, right) => {
+      const rightAt = Date.parse(right.at || "");
+      const leftAt = Date.parse(left.at || "");
+      return (Number.isFinite(rightAt) ? rightAt : 0) - (Number.isFinite(leftAt) ? leftAt : 0);
+    })[0] || null;
+}
+
 async function taskCapability(platform, kind, catalog) {
   const descriptor = {
     collect: ["item", "search"], publish: ["item", "publish"],
@@ -132,7 +143,7 @@ export async function listPlatforms() {
             note: runtime.available ? "pyxianyu 已安装；真实账号调用尚未验证" : runtime.error,
           };
         }
-        const evidence = (stored.verifications || []).find(v => v.platform === id && v.kind === kind && v.provider === (tasks[kind].provider || 'catbus'));
+        const evidence = latestVerification(stored.verifications, id, kind, [tasks[kind].provider || 'catbus', tasks[kind].fallback?.provider]);
         tasks[kind].lastExecution = evidence || null;
         tasks[kind].liveVerified = Boolean(evidence?.status === 'succeeded' || evidence?.status === 'partial');
         if (evidence) tasks[kind].verification = evidence.status === 'failed' ? 'live_failed' : 'live';

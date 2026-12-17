@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import {
   listComments, collectComments, cancelAccountQr, createTask, deleteAccount, executeTask, getAccount, getMcpSettings,
   getAccountQrStatus, listAccounts, listDependencies, listLogs, listPlatforms, listTasks,
@@ -91,12 +92,21 @@ async function readLimitedBody(request, limit) {
 }
 
 function sameOrigin(request) {
+  if (!isAllowedHost(request.headers.host)) return false;
   const origin = request.headers.origin;
   if (!origin) return true;
   try {
     const url = new URL(origin);
     const host = request.headers.host;
     return Boolean(host && `${url.host}` === host);
+  } catch { return false; }
+}
+
+function isAllowedHost(value) {
+  try {
+    const url = new URL("http://" + String(value || ""));
+    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/gu, "");
+    return hostname === "localhost" || isIP(hostname) > 0;
   } catch { return false; }
 }
 
@@ -145,7 +155,10 @@ export async function handleApiRequest(request, response) {
     if (pathname === "/api/logs" && request.method === "GET") { json(response, 200, await listLogs(Object.fromEntries(url.searchParams))); return true; }
     if (pathname === "/api/dependencies" && request.method === "GET") { json(response, 200, await listDependencies()); return true; }
     if (pathname === "/api/mcp/tools" && request.method === "GET") {json(response,200,{tools:mcpTools,stdio:{command:process.execPath,args:[fileURLToPath(new URL("../src/mcp/server.mjs",import.meta.url))]}});return true;}
-    if (pathname === "/api/mcp/settings" && request.method === "GET") { json(response, 200, { ...await getMcpSettings(), runtime: currentMcpHttpStatus() }); return true; }
+    if (pathname === "/api/mcp/settings" && ["GET", "POST"].includes(request.method) && !loopbackOnly(request)) { json(response, 403, { error: { code: "MCP_SETTINGS_LOOPBACK_ONLY", message: "MCP 设置仅允许本机管理" } }); return true; }
+    if (pathname === "/api/mcp/settings" && request.method === "GET") {
+      json(response, 200, { ...await getMcpSettings(), runtime: currentMcpHttpStatus() }); return true;
+    }
     if (pathname === "/api/mcp/settings" && request.method === "POST") {
       const body = await readJson(request);
       const previous = await getMcpSettings();
