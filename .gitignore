@@ -12,3 +12,5 @@ output/playwright/
 
 .local-tools/
 artifacts/
+__pycache__/
+*.py[cod]

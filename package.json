@@ -8,10 +8,11 @@
     "dev": "node --watch-path=server --watch-path=serve.mjs serve.mjs",
     "mcp:stdio": "node src/mcp/server.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test server/*.test.mjs",
+    "test": "node --test server/*.test.mjs server/connectors/*.test.mjs",
     "probe": "node scripts/probe.mjs",
     "setup:atp": "node scripts/setup-atp.mjs",
     "setup:xhs": "node scripts/setup-xhs.mjs",
+    "setup:pyxianyu": "node scripts/setup-pyxianyu.mjs",
     "setup": "npm run setup:atp && npm run setup:xhs"
   },
   "engines": {

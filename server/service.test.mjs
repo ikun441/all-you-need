@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createServer } from 'node:http';
 const root=await mkdtemp(join(tmpdir(),'ayn-contract-'));
 process.env.ALL_YOU_NEED_DATA_DIR=join(root,'data'); process.env.CATBUS_HOME=join(root,'catbus');
 process.env.CATBUS_BIN=fileURLToPath(new URL('./fixtures/fake-catbus.mjs',import.meta.url));
@@ -51,13 +50,15 @@ test('统一后端经过真实子进程端口与 HTTP 路由的隔离验证',asy
     const s=await finished(b.id);assert.equal(s.status,'failed');assert.equal(s.account.ready,false);assert.match(s.error,/不匹配/);await svc.deleteAccount(b.id);
   });
   await t.test('HTTP 参数预检、错误格式与跨来源写入门禁',async()=>{
-    const server=createServer(handleApiRequest);await new Promise(r=>server.listen(0,'127.0.0.1',r));
-    const base='http://127.0.0.1:'+server.address().port;
-    try{
-      const v=await fetch(base+'/api/tasks/preview',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({platform:'douyin',kind:'message',accountId:account.id,payload:{recipientId:'u2',text:'只做预检'}})});assert.equal(v.status,200);assert.equal((await v.json()).ready,true);
-      const bad=await fetch(base+'/api/tasks',{method:'POST',headers:{'content-type':'application/json'},body:'null'});assert.equal(bad.status,400);assert.ok((await bad.json()).error.code);
-      const cross=await fetch(base+'/api/tasks',{method:'POST',headers:{origin:'https://another.invalid','content-type':'application/json'},body:'{}'});assert.equal(cross.status,403);
-    }finally{await new Promise(r=>server.close(r));}
+    const call=async(path,body,origin)=>{
+      const raw=Buffer.from(body);let status=0,responseBody='';
+      const request={url:path,method:'POST',headers:{host:'127.0.0.1:3417','content-type':'application/json','content-length':String(raw.length),...(origin?{origin}:{})},socket:{remoteAddress:'127.0.0.1'},async *[Symbol.asyncIterator](){yield raw;}};
+      const response={writeHead(code){status=code;},end(value){responseBody=value;}};
+      await handleApiRequest(request,response);return{status,body:JSON.parse(responseBody)};
+    };
+    const v=await call('/api/tasks/preview',JSON.stringify({platform:'douyin',kind:'message',accountId:account.id,payload:{recipientId:'u2',text:'只做预检'}}));assert.equal(v.status,200);assert.equal(v.body.ready,true);
+    const bad=await call('/api/tasks','null');assert.equal(bad.status,400);assert.ok(bad.body.error.code);
+    const cross=await call('/api/tasks','{}','https://another.invalid');assert.equal(cross.status,403);
   });
   await t.test('完整采集结果可分页导出，预览不截断原始数据；取消阻止执行',async()=>{
     const{task}=await svc.createTask({platform:'douyin',kind:'collect',accountId:account.id,payload:{searchTerm:'many',searchTime:'all',targetCount:40}});

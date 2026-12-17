@@ -48,17 +48,17 @@ npm test          # Isolated service, QR lifecycle, and task contract tests
 npm run mcp:stdio # stdio MCP client for the local API
 ```
 
-The isolated suite uses fake Catbus/ATP processes and local HTTP requests. It covers account readiness gates, identity mismatch, QR lifecycle, parameter mapping for all five kinds, interval throttling, collect partial-result behavior, supplemental connector cleanup and shared MCP schema. It does not make network calls to social platforms. At the 2026-12-17 checkpoint, `npm test` passed 44 tests and `npm run check` passed 31 JavaScript files. Run checks again after modifying the code. Detailed acceptance and real-account evidence criteria are in [ACCEPTANCE.md](ACCEPTANCE.md).
+The isolated suite uses fake Catbus/ATP processes and local HTTP requests. It covers account readiness gates, identity mismatch, QR lifecycle, parameter mapping for all five kinds, interval throttling, collect partial-result behavior, supplemental connector cleanup and shared MCP schema. It does not make network calls to social platforms. At the 2026-12-17 checkpoint, `npm test` passed 54 tests and `npm run check` passed 36 JavaScript files. Run checks again after modifying the code. Detailed acceptance and real-account evidence criteria are in [ACCEPTANCE.md](ACCEPTANCE.md).
 
 Set `CATBUS_BIN` only when intentionally pointing at another Catbus-compatible executable. `ALL_YOU_NEED_DATA_DIR` changes the app metadata location; `ALL_YOU_NEED_API_URL` changes the API base used by stdio MCP. The HTTP MCP listener is configured from the Web MCP page and requires a Bearer token.
 
 ## Dependencies and source review
 
-`catbus-cli@0.3.0` is the declared npm runtime dependency. ATP and xiaohongshu-mcp are reproducibly installed external runtimes under `.local-tools/` by the setup scripts and are surfaced by `/api/dependencies`; they are not copied into the repository or bundled into Catbus. Other projects in `THIRD_PARTY.md` remain research references unless package manifest/lockfile and adapter calls prove otherwise. Before introducing a new runtime connector, verify its license at the pinned revision, source provenance, whether it can use the existing Catbus account session, its support for the unified task contract, and whether its capabilities have been exercised. Do not vendor unlicensed code.
+`catbus-cli@0.3.0` is the declared npm runtime dependency. ATP, xiaohongshu-mcp, and pyxianyu are reproducibly installed external runtimes under `.local-tools/` by the setup scripts and are surfaced by `/api/dependencies`; they are not copied into the repository or bundled into Catbus. Other projects in `THIRD_PARTY.md` remain research references unless package manifest/lockfile and adapter calls prove otherwise. Before introducing a new runtime connector, verify its license at the pinned revision, source provenance, whether it can use the existing Catbus account session, its support for the unified task contract, and whether its capabilities have been exercised. Do not vendor unlicensed code.
 
 ## Next work
 
-1. Run the local Web/API and both MCP transports as a release smoke test; keep the service available on `127.0.0.1:3417` for manual UI verification.
+1. Keep the service available on `127.0.0.1:3417` when manual UI verification is needed; the Web/API and both MCP smoke checks are complete.
 2. With user-owned accounts, verify each platform/task pair separately and record live evidence in `docs/ACCEPTANCE.md`; command registration, sidecar health, and parameter previews remain non-live states.
 3. For any failed platform action, update only its connector and route status. Keep Catbus source untouched and do not lower the Cookie-plus-QR identity gate.
 4. Add a separate connector for WeChat Channels only after a licensed implementation passes the same account, contract, and live verification gates.
@@ -111,9 +111,21 @@ For each continuation, append or revise the checkpoint with:
 
 ### 界面与接口
 
-导航覆盖工作台、账号管理、平台连接、任务与分发、评论收件箱、操作日志、Agent/MCP 和依赖管理。每个可执行按钮需真实 API，不能用样例数据冒充平台结果。二维码只返回真实图片，不能嵌入官网页面。取消/超时/服务重启应可重新登录；账号名可修改。
+导航覆盖工作台、账号管理、平台连接、任务与分发、评论收件箱、操作日志、我的 Agent、Agent/MCP 和依赖管理。每个可执行按钮需真实 API，不能用样例数据冒充平台结果。二维码只返回真实图片，不能嵌入官网页面。取消/超时/服务重启应可重新登录；账号名可修改。
+
+“我的 Agent”是本机系统助手：问答读取当前平台、账号、任务或依赖信息，不连接云模型；上传和输出文件存放在 `data/agent-workspace/` 隔离目录，最多 8 MiB 单文件上传，输出仅支持 TXT/Markdown/JSON/CSV。文件名经规范化，文件以 `0600` 写入，只能凭随机文件 ID 下载。`/api/agent/*` 全部要求 loopback 客户端地址，即使 Web 服务绑定 `0.0.0.0` 也不可通过局域网访问。
+
+Agent 的终端页展示固定命令目录；服务端通过 `spawn` 且 `shell:false` 调用预先定义的程序和参数。每次先生成 120 秒有效的一次性确认令牌，执行时还要求 `confirmed:true`，并限制运行时长与输出字节数。当前命令包含 Git 状态/提交、Node 版本、语法检查和自动化测试；不会接受命令字符串、参数或任意 shell 脚本。新增命令必须保持固定参数、短超时、输出上限和显式确认，并增加路由/权限测试。
+
+Agent API：`GET /api/agent/files` 列表，`POST /api/agent/files` 单文件 multipart 上传，`GET /api/agent/files/:id/download` 下载，`POST /api/agent/files/output` 保存输出，`POST /api/agent/ask` 系统问答，`GET /api/agent/commands` 获取白名单，`POST /api/agent/terminal/prepare` 预览并发放一次性确认令牌，`POST /api/agent/terminal/execute` 确认执行。上传 multipart 请求上限为 8 MiB 加 64 KiB framing，JSON 输出请求单独限制约 2.1 MB；请求在读取前检查 `Content-Length`，分块请求也会按实际字节数限流。
 
 HTTP MCP 默认关闭，默认端口 3418；可自定义 bind、端口、URL/path 和 Bearer Token；局域网使用 0.0.0.0 与可达 IP。Web 默认 127.0.0.1:3417。HTTP 与 stdio 共享工具及条件必填 schema。新增 API 同步 Web、MCP、测试与文档。
+
+### 继续开发记录（2026-12-18）
+
+- 完成 Web/API、stdio MCP 和 HTTP MCP 本机冒烟：健康检查、平台/依赖/Agent 命令接口返回 200；stdio 初始化与工具目录成功；HTTP MCP 初始化返回协议 2025-03-26，工具目录 13 项，错误令牌返回 401，关闭后监听状态为 stopped。
+- 单独安装并核验 pyxianyu `1.0.0`，固定提交 `6d666037df8d007443c0d8a83df0b928b57d9a0b`；其运行时状态为 available。安装脚本已支持已有 Python 3.13 虚拟环境的重复执行。
+- 重新验证：`npm test` 54/54、`npm run check` 36 个文件、`git diff --check` 通过。pyxianyu 真实账号发送仍待使用者账号验收，不把 sidecar 可导入当作实测成功。
 
 ### 依赖与交付门槛
 

@@ -38,6 +38,7 @@
         <p class="nav-label nav-label-lower">开发者</p>
         <nav class="main-nav" aria-label="开发者工具">
           <button class="nav-item" data-view="dependencies" aria-label="依赖管理"><span class="nav-index">07</span><span>依赖管理</span></button>
+          <button class="nav-item" data-view="agent" aria-label="我的 Agent"><span class="nav-index">08</span><span>我的 Agent</span></button>
           <button class="nav-item" data-view="mcp" aria-label="Agent / MCP"><span class="nav-index">↗</span><span>Agent / MCP</span></button>
         </nav>
 
@@ -236,6 +237,16 @@
               <div class="mcp-tool-row"><span class="mcp-tool-group">预检</span><code>preview_task</code><span>仅校验参数和命令映射，不会调用平台动作。</span></div>
             </div>
           </section>
+        </section>
+
+        <section class="view" id="view-agent">
+          <div class="page-heading"><div><p class="eyebrow">本机助手</p><h1>我的 Agent</h1><p class="subtitle">理解工作台、管理工作文件，并在明确确认后运行安全清单中的本机命令。</p></div><button class="button button-secondary" id="agent-refresh" type="button">刷新工作区</button></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>仅限本机使用</b><span>问答基于当前系统数据，不连接外部模型；文件保存在本机隔离目录。终端只提供固定命令，不开放任意 Shell。</span></p></div>
+          <div class="agent-layout">
+            <section class="panel agent-chat-panel"><div class="panel-heading"><div><h2>系统助手</h2><p>询问账号、平台能力、任务、依赖或 MCP。</p></div><span class="sample-tag">本机问答</span></div><form id="agent-ask-form"><label for="agent-prompt">你的问题</label><textarea id="agent-prompt" rows="4" maxlength="4000" required placeholder="例如：哪些平台当前能执行采集任务？"></textarea><div class="agent-form-foot"><small>最多 4,000 字；回答只引用当前本机系统状态。</small><button class="button button-primary" type="submit">询问 Agent <span aria-hidden="true">→</span></button></div></form><div class="agent-shortcuts" aria-label="工作台快捷入口"><span>常用入口</span><button class="text-button" type="button" data-go="platforms">平台能力</button><button class="text-button" type="button" data-go="accounts">账号管理</button><button class="text-button" type="button" data-go="tasks">新建任务</button><button class="text-button" type="button" data-go="logs">操作日志</button></div><pre class="agent-answer" id="agent-answer" aria-live="polite">我是本机工作台助手，可以解释系统内的账号、平台、任务和依赖状态。</pre><button class="text-button agent-answer-export" id="agent-answer-export" type="button" disabled>保存这条回答为 Markdown <span aria-hidden="true">↓</span></button></section>
+            <section class="panel agent-files-panel"><div class="panel-heading"><div><h2>文件工作区</h2><p id="agent-files-meta">文件仅存放在本机隔离工作区。</p></div><span class="sample-tag">单文件 ≤ 8 MB</span></div><form id="agent-upload-form" class="agent-upload-form"><label for="agent-upload-file">上传文件 <span class="optional">TXT / Markdown / JSON / CSV / PDF / 图片 / ZIP</span></label><div class="agent-upload-row"><input id="agent-upload-file" name="file" type="file" accept=".txt,.md,.json,.csv,.tsv,.log,.pdf,.png,.jpg,.jpeg,.webp,.zip" required /><button class="button button-secondary" type="submit">上传</button></div></form><div id="agent-file-list" class="agent-file-list"><div class="empty-state">正在读取本机文件…</div></div><form id="agent-output-form" class="agent-output-form"><h3>保存 Agent 输出</h3><label for="agent-output-name">文件名 <span class="optional">TXT / Markdown / JSON / CSV</span></label><input id="agent-output-name" name="filename" maxlength="120" required placeholder="例如：采集分析.md" /><label for="agent-output-content">输出内容</label><textarea id="agent-output-content" name="content" rows="5" maxlength="500000" required placeholder="粘贴或编写需要保存到本机的结果"></textarea><button class="button button-primary" type="submit">保存并下载</button></form><p id="agent-files-message" class="form-message" role="status"></p></section>
+          </div>
+          <section class="panel agent-terminal-panel"><div class="panel-heading"><div><h2>受限终端</h2><p>命令参数固定。每次运行都需先预览，再单独确认。</p></div><span class="status-draft">命令白名单</span></div><form id="agent-terminal-form" class="agent-terminal-form"><label for="agent-command">选择命令<select id="agent-command" required disabled></select></label><button class="button button-secondary" type="submit" disabled>预览命令</button></form><p id="agent-command-message" class="form-message" role="status"></p><div id="agent-command-preview" class="agent-command-preview" hidden><p id="agent-command-title"></p><code id="agent-command-line"></code><div><button class="button button-secondary" id="agent-command-cancel" type="button">取消</button><button class="button button-primary" id="agent-command-confirm" type="button">确认并运行</button></div></div><pre id="agent-terminal-output" class="agent-terminal-output" aria-live="polite">运行结果会显示在这里。</pre></section>
         </section>
 
         <section class="view" id="view-dependencies">

@@ -8,6 +8,7 @@ import {
 import {mcpTools} from "./mcp-contract.mjs";
 import {fileURLToPath} from "node:url";
 import { applyMcpHttpSettings, currentMcpHttpStatus } from "./mcp-http.mjs";
+import { agentHelp, listAgentFiles, saveAgentUpload, saveAgentOutput, getAgentFile, prepareAgentCommand, executeAgentCommand, agentCommandCatalog } from "./agent-workspace.mjs";
 
 const bodyLimit = 1_200_000;
 
@@ -17,16 +18,76 @@ function json(response, status, value) {
 }
 
 async function readJson(request) {
+  return readJsonWithLimit(request, bodyLimit);
+}
+
+async function readJsonWithLimit(request, limit) {
   const chunks = [];
   let length = 0;
+  const contentLength = request.headers["content-length"];
+  if (contentLength !== undefined) {
+    if (!/^\d+$/u.test(String(contentLength))) throw Object.assign(new Error("请求长度无效"), { statusCode: 400 });
+    if (Number(contentLength) > limit) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
+  }
   for await (const chunk of request) {
     length += chunk.length;
-    if (length > bodyLimit) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
+    if (length > limit) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
     chunks.push(chunk);
   }
   if (!length) return {};
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
   catch { throw Object.assign(new Error("请求 JSON 格式无效"), { statusCode: 400 }); }
+}
+
+function loopbackOnly(request) {
+  const address = String(request.socket?.remoteAddress || request.connection?.remoteAddress || "").toLowerCase();
+  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+}
+
+function agentError(message, statusCode = 400, code = "AGENT_INVALID_INPUT") { return Object.assign(new Error(message), { statusCode, code }); }
+function agentObject(value) { if (!value || typeof value !== "object" || Array.isArray(value)) throw agentError("请求内容必须为 JSON 对象"); return value; }
+
+async function readMultipartUpload(request) {
+  const contentType = String(request.headers["content-type"] || "");
+  const match = contentType.match(/^multipart\/form-data\s*;\s*boundary=(?:"([0-9A-Za-z'()+_,.\/:=?-]{1,200})"|([0-9A-Za-z'()+_,.\/:=?-]{1,200}))(?:\s*;|\s*$)/iu);
+  if (!match) throw agentError("请使用 multipart/form-data 上传一个文件", 415, "AGENT_UPLOAD_TYPE_REQUIRED");
+  const boundary = match[1] || match[2];
+  const limit = 8 * 1024 * 1024 + 64 * 1024;
+  const body = await readLimitedBody(request, limit);
+  const opening = Buffer.from(`--${boundary}\r\n`);
+  if (!body.subarray(0, opening.length).equals(opening)) throw agentError("上传表单格式无效");
+  const headerEnd = body.indexOf(Buffer.from("\r\n\r\n"), opening.length);
+  if (headerEnd < 0 || headerEnd - opening.length > 8192) throw agentError("上传表单头无效");
+  const headers = body.subarray(opening.length, headerEnd).toString("utf8");
+  const disposition = headers.split("\r\n").find(line => /^content-disposition:/iu.test(line));
+  if (!disposition || !/^content-disposition:\s*form-data\s*;/iu.test(disposition)) throw agentError("上传表单字段无效");
+  const fieldName = disposition.match(/(?:^|;)\s*name="([^"]*)"/iu)?.[1];
+  const filename = disposition.match(/(?:^|;)\s*filename="((?:[^"\\]|\\.)*)"/iu)?.[1]?.replace(/\\([\\"])/gu, "$1");
+  if (fieldName !== "file" || !filename) throw agentError("只接受一个名为 file 的文件字段");
+  const partEnd = body.indexOf(Buffer.from(`\r\n--${boundary}--`), headerEnd + 4);
+  if (partEnd < 0) throw agentError("上传文件结束标记无效");
+  const ending = partEnd + Buffer.byteLength(`\r\n--${boundary}--`);
+  const tail = body.subarray(ending).toString("ascii");
+  if (tail !== "" && tail !== "\r\n") throw agentError("上传请求只能包含一个文件");
+  const data = body.subarray(headerEnd + 4, partEnd);
+  if (!data.length || data.length > 8 * 1024 * 1024) throw agentError("文件必须非空且不超过 8 MB");
+  return { filename, data };
+}
+
+async function readLimitedBody(request, limit) {
+  const chunks = [];
+  let length = 0;
+  const contentLength = request.headers["content-length"];
+  if (contentLength !== undefined) {
+    if (!/^\d+$/u.test(String(contentLength))) throw Object.assign(new Error("请求长度无效"), { statusCode: 400 });
+    if (Number(contentLength) > limit) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
+  }
+  for await (const chunk of request) {
+    length += chunk.length;
+    if (length > limit) throw Object.assign(new Error("请求内容过大"), { statusCode: 413 });
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, length);
 }
 
 function sameOrigin(request) {
@@ -57,9 +118,23 @@ export async function handleApiRequest(request, response) {
   catch { json(response, 400, { error: { code: "BAD_URL", message: "请求路径无效" } }); return true; }
   if (!pathname.startsWith("/api/")) return false;
   if (!sameOrigin(request) && request.method !== "GET") { json(response, 403, { error: { code: "ORIGIN_REJECTED", message: "拒绝跨来源写入" } }); return true; }
+  if (pathname.startsWith("/api/agent/") && !loopbackOnly(request)) { json(response, 403, { error: { code: "AGENT_LOOPBACK_ONLY", message: "Agent 文件与终端功能仅允许本机连接" } }); return true; }
   try {
     if (pathname === "/api/health" && request.method === "GET") { json(response, 200, { status: "ok", version: "0.0.1", runtime: "node", catbus: process.env.CATBUS_BIN || "PATH", now: new Date().toISOString() }); return true; }
     if (pathname === "/api/platforms" && request.method === "GET") { json(response, 200, await listPlatforms()); return true; }
+    if (pathname === "/api/agent/commands" && request.method === "GET") { json(response, 200, { commands: agentCommandCatalog }); return true; }
+    if (pathname === "/api/agent/files" && request.method === "GET") { json(response, 200, await listAgentFiles()); return true; }
+    if (pathname === "/api/agent/files" && request.method === "POST") { const upload = await readMultipartUpload(request); json(response, 201, await saveAgentUpload(upload)); return true; }
+    if (pathname === "/api/agent/files/output" && request.method === "POST") { json(response, 201, await saveAgentOutput(agentObject(await readJsonWithLimit(request, 2_100_000)))); return true; }
+    if (pathname === "/api/agent/ask" && request.method === "POST") { const body = agentObject(await readJson(request)); json(response, 200, await agentHelp(body.prompt)); return true; }
+    if (pathname === "/api/agent/terminal/prepare" && request.method === "POST") { json(response, 200, await prepareAgentCommand(agentObject(await readJson(request)))); return true; }
+    if (pathname === "/api/agent/terminal/execute" && request.method === "POST") { json(response, 200, await executeAgentCommand(agentObject(await readJson(request)))); return true; }
+    const agentDownload = pathname.match(/^\/api\/agent\/files\/([a-f0-9]{24}__[^/]+)\/download$/u);
+    if (agentDownload && request.method === "GET") {
+      const file = await getAgentFile(agentDownload[1]);
+      const encodedName = encodeURIComponent(file.name).replace(/[!'()*]/gu, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+      response.writeHead(200, { "Content-Type": file.contentType, "Content-Length": file.data.length, "Content-Disposition": `attachment; filename="download"; filename*=UTF-8''${encodedName}`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }); response.end(file.data); return true;
+    }
     if (pathname === "/api/accounts" && request.method === "GET") { json(response, 200, await listAccounts({ platform: url.searchParams.get("platform") || "all", filter: url.searchParams.get("status") || "all" })); return true; }
     if (pathname === "/api/accounts/cookie-stage" && request.method === "POST") { json(response, 201, await stageCookie(await readJson(request))); return true; }
     if (pathname === "/api/tasks" && request.method === "GET") { json(response, 200, await listTasks(Object.fromEntries(url.searchParams))); return true; }
@@ -113,6 +188,7 @@ export async function handleApiRequest(request, response) {
     json(response, 404, { error: { code: "NOT_FOUND", message: "API 路由不存在" } });
     return true;
   } catch (error) {
+    if ((error?.statusCode || 0) === 413) response.shouldKeepAlive = false;
     json(response, error?.statusCode || (error?.code ? 400 : 500), authError(error));
     return true;
   }

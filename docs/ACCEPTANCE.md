@@ -83,7 +83,7 @@ npm run check
 npm test
 ```
 
-测试通过时应看到 JavaScript 语法检查通过，且所有 node:test 用例为 `pass`、`fail 0`。测试使用 fake Catbus 子进程和临时数据目录，不会访问社交平台。覆盖二维码取消/超时与迟到回调、Cookie/扫码身份匹配、凭证不进入元数据、五类任务字段映射与参数拒绝、账号状态重检、执行间隔、采集 partial 结果、HTTP 输入格式和跨来源写门禁、MCP 共享 schema 与任务条件必填校验。
+测试通过时应看到 JavaScript 语法检查通过，且所有 node:test 用例为 `pass`、`fail 0`。当前检查结果为 `npm test` 54/54、`npm run check` 36 个文件；测试使用 fake Catbus 子进程和临时数据目录，不会访问社交平台。覆盖二维码取消/超时与迟到回调、Cookie/扫码身份匹配、凭证不进入元数据、五类任务字段映射与参数拒绝、账号状态重检、执行间隔、采集 partial 结果、HTTP 输入格式和跨来源写门禁、MCP 共享 schema 与任务条件必填校验。
 
 ## 真实账号逐平台验收记录
 

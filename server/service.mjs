@@ -13,13 +13,14 @@ import {
   readPlatformCatalog,
   startQrLogin,
 } from "./catbus-adapter.mjs";
-import { supplementaryCapability, planSupplementary, executePlatformTask } from "./connectors/task-router.mjs";
+import { supplementaryCapability, planSupplementary, planXianyuMessageFallback, executePlatformTask } from "./connectors/task-router.mjs";
 import { xhsRuntimeStatus } from "./connectors/xhs-actions.mjs";
 import { getState, updateState } from "./storage.mjs";
 import { saveResult, loadResult, resultPage, resultCsv, deleteResults } from "./result-store.mjs";
 import { normalizeTask, parseInterval, planTask, commandOptions } from "./task-contract.mjs";
 import { QrCoordinator } from "./qr-coordinator.mjs";
 import { atpRuntimeStatus, startAtpWeiboQrLogin, finishAtpWeiboQrLogin, readAtpWeiboQrImage, cancelAtpWeiboQrLogin, cleanupAtpWeiboQrLogin } from "./connectors/supplements.mjs";
+import { pyxianyuRuntimeStatus } from "./connectors/pyxianyu-actions.mjs";
 
 export const platformIds = Object.keys(platformMap);
 export const taskKinds = ["collect", "publish", "comment", "reply", "message"];
@@ -121,6 +122,16 @@ export async function listPlatforms() {
       const tasks = {};
       for (const kind of taskKinds) {
         tasks[kind] = await taskCapability(id, kind, catalog);
+        if (id === "xianyu" && kind === "message") {
+          const runtime = pyxianyuRuntimeStatus();
+          tasks[kind].fallback = {
+            provider: "pyxianyu",
+            available: runtime.available,
+            state: runtime.available ? "partial" : "unsupported",
+            condition: "仅当 Catbus 无法映射 recipientId + itemId 商品上下文时使用",
+            note: runtime.available ? "pyxianyu 已安装；真实账号调用尚未验证" : runtime.error,
+          };
+        }
         const evidence = (stored.verifications || []).find(v => v.platform === id && v.kind === kind && v.provider === (tasks[kind].provider || 'catbus'));
         tasks[kind].lastExecution = evidence || null;
         tasks[kind].liveVerified = Boolean(evidence?.status === 'succeeded' || evidence?.status === 'partial');
@@ -359,7 +370,12 @@ async function buildCatbusAction(task) {
   if (!capability.available) throw Object.assign(new Error(platformMap[task.platform].name + " 当前未接入此任务能力：" + capability.note), { code: "CAPABILITY_UNAVAILABLE" });
   if (capability.provider !== "catbus") return planSupplementary(task, capability.provider);
   const [resource, action] = capability.command.split(" ");
-  return { ...planTask(task, await commandHelp(task.platform, resource, action)), provider: "catbus" };
+  try { return { ...planTask(task, await commandHelp(task.platform, resource, action)), provider: "catbus" }; }
+  catch (error) {
+    const fallback = planXianyuMessageFallback(task, error, pyxianyuRuntimeStatus().available);
+    if (fallback) return fallback;
+    throw error;
+  }
 }
 
 export async function previewTask(input) {
@@ -469,10 +485,12 @@ export async function listDependencies() {
   try { await access(catbusBinary); } catch { catbusAvailable = false; }
   const atp = atpRuntimeStatus();
   const xhs = xhsRuntimeStatus();
+  const pyxianyu = pyxianyuRuntimeStatus();
   return { dependencies: [
     { name: "catbus-cli", version: "0.3.0", status: catbusAvailable ? "available" : "missing", license: "MIT", repository: "cv-cat/catbus", role: "Cookie 登录态保存、身份在线校验及平台动作运行时" },
     { name: "atp", version: atp.version, status: atp.available ? "available" : "optional_missing", license: "MIT", repository: "WindustH/atp", role: "微博扫码补充及评论/回复驱动；认证最终保存到 Catbus", error: atp.error },
     { name: "xiaohongshu-mcp", version:xhs.version, status:xhs.available ? "available":"optional_missing", license:"Apache-2.0", repository:"xpzouying/xiaohongshu-mcp", role:"小红书评论/回复；隔离使用 Catbus 主站 Cookie", error:xhs.error },
+    { name: "pyxianyu", version:pyxianyu.version || "1.0.0", status:pyxianyu.available ? "available":"optional_missing", license:"MIT", repository:"DoLovya/pyxianyu", role:"闲鱼会话消息发送；仅支持 recipientId + itemId，隔离使用 Catbus 主站 Cookie", error:pyxianyu.error },
   ], accountCount: state.accounts.length, note: "Catbus 负责认证与主驱动；缺失评论由已安装 ATP / 小红书 sidecar 补充。其余仓库仅参考。" };
 }
 
@@ -521,8 +539,8 @@ export async function probeCapabilities() {
   const rows=[];
   for(const p of platforms) for(const kind of taskKinds) {
     const evidence=p.tasks[kind].lastExecution;
-    const row={platform:p.id,kind,provider:p.tasks[kind].provider||'catbus',registered:p.tasks[kind].available,contractMapped:false,liveVerified:p.tasks[kind].liveVerified===true,liveStatus:evidence?.status==='succeeded'?'passed':evidence?.status==='partial'?'partial':evidence?.status==='failed'?'failed':'not_tested',lastExecutionAt:evidence?.at||null};
-    try {const payload={...examples[kind]};if(['comment','reply'].includes(kind))payload.target=p.id==='xiaohongshu'?'https://www.xiaohongshu.com/explore/0123456789abcdef01234567?xsec_token=contract-placeholder':'123456789';const task=normalizeTask({platform:p.id,kind,accountId:'probe-only',payload},platformIds);const plan=await buildCatbusAction(task);Object.assign(row,{contractMapped:true,command:plan.resource+' '+plan.action});}
+    const row={platform:p.id,kind,provider:p.tasks[kind].provider||'catbus',registered:p.tasks[kind].available,contractMapped:false,liveVerified:p.tasks[kind].liveVerified===true,liveStatus:evidence?.status==='succeeded'?'passed':evidence?.status==='partial'?'partial':evidence?.status==='failed'?'failed':'not_tested',lastExecutionAt:evidence?.at||null,fallback:p.tasks[kind].fallback||null};
+    try {const payload={...examples[kind]};if(['comment','reply'].includes(kind))payload.target=p.id==='xiaohongshu'?'https://www.xiaohongshu.com/explore/0123456789abcdef01234567?xsec_token=contract-placeholder':'123456789';if(p.id==='xianyu'&&kind==='message')payload.itemId='987654';const task=normalizeTask({platform:p.id,kind,accountId:'probe-only',payload},platformIds);const plan=await buildCatbusAction(task);Object.assign(row,{provider:plan.provider,contractMapped:true,command:plan.resource+' '+plan.action});}
     catch(error){row.reason=cleanText(error.message);}
     rows.push(row);
   }
