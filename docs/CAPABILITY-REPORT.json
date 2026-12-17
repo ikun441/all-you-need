@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-17T18:15:22.585Z",
+  "at": "2026-12-17T18:25:26.502Z",
   "readOnly": true,
   "rows": [
     {
@@ -11,6 +11,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item search"
     },
@@ -23,6 +24,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -35,6 +37,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "comment add"
     },
@@ -47,6 +50,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "comment add"
     },
@@ -59,6 +63,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "msg send"
     },
@@ -71,6 +76,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item search"
     },
@@ -83,6 +89,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -95,6 +102,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "feeds comment"
     },
@@ -107,6 +115,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "feeds comment/reply"
     },
@@ -119,6 +128,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "msg send"
     },
@@ -131,6 +141,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item search"
     },
@@ -143,6 +154,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -155,6 +167,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "comment add"
     },
@@ -167,6 +180,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "comment add"
     },
@@ -179,6 +193,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "bilibili send"
     },
@@ -191,6 +206,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "视频号 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -203,6 +219,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "视频号 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -215,6 +232,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "视频号 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -227,6 +245,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "视频号 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -239,6 +258,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "视频号 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -251,6 +271,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item search"
     },
@@ -263,6 +284,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -275,6 +297,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "kuaishou comment"
     },
@@ -287,6 +310,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "kuaishou comment"
     },
@@ -299,6 +323,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "快手 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -311,6 +336,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item search"
     },
@@ -323,6 +349,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -335,6 +362,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "weibo comment"
     },
@@ -347,6 +375,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "weibo comment"
     },
@@ -359,6 +388,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "微博 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -371,6 +401,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "xianyu search"
     },
@@ -383,6 +414,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "command": "item publish"
     },
@@ -395,6 +427,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "闲鱼 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -407,6 +440,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": null,
       "reason": "闲鱼 当前未接入此任务能力：Catbus 当前未提供此命令"
     },
@@ -419,6 +453,7 @@
       "liveVerified": false,
       "liveStatus": "not_tested",
       "lastExecutionAt": null,
+      "lastExecutionProvider": null,
       "fallback": {
         "provider": "pyxianyu",
         "available": true,

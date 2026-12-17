@@ -79,6 +79,9 @@ test('统一后端经过真实子进程端口与 HTTP 路由的隔离验证',asy
     const xianyu = (await svc.listPlatforms()).platforms.find(platform => platform.id === 'xianyu');
     assert.equal(xianyu.tasks.message.liveVerified, true);
     assert.equal(xianyu.tasks.message.lastExecution.provider, 'pyxianyu');
+    const probeRow = (await svc.probeCapabilities()).rows.find(row => row.platform === 'xianyu' && row.kind === 'message');
+    assert.equal(probeRow.provider, 'catbus');
+    assert.equal(probeRow.lastExecutionProvider, 'pyxianyu');
   });
   await t.test('任务修改锁阻止删除与执行交错',async()=>{
     const{task}=await svc.createTask({platform:'douyin',kind:'collect',accountId:account.id,payload:{searchTerm:'猫',searchTime:'all',targetCount:1}});

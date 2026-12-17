@@ -550,7 +550,7 @@ export async function probeCapabilities() {
   const rows=[];
   for(const p of platforms) for(const kind of taskKinds) {
     const evidence=p.tasks[kind].lastExecution;
-    const row={platform:p.id,kind,provider:p.tasks[kind].provider||'catbus',registered:p.tasks[kind].available,contractMapped:false,liveVerified:p.tasks[kind].liveVerified===true,liveStatus:evidence?.status==='succeeded'?'passed':evidence?.status==='partial'?'partial':evidence?.status==='failed'?'failed':'not_tested',lastExecutionAt:evidence?.at||null,fallback:p.tasks[kind].fallback||null};
+    const row={platform:p.id,kind,provider:p.tasks[kind].provider||'catbus',registered:p.tasks[kind].available,contractMapped:false,liveVerified:p.tasks[kind].liveVerified===true,liveStatus:evidence?.status==='succeeded'?'passed':evidence?.status==='partial'?'partial':evidence?.status==='failed'?'failed':'not_tested',lastExecutionAt:evidence?.at||null,lastExecutionProvider:evidence?.provider||null,fallback:p.tasks[kind].fallback||null};
     try {const payload={...examples[kind]};if(['comment','reply'].includes(kind))payload.target=p.id==='xiaohongshu'?'https://www.xiaohongshu.com/explore/0123456789abcdef01234567?xsec_token=contract-placeholder':'123456789';if(p.id==='xianyu'&&kind==='message')payload.itemId='987654';const task=normalizeTask({platform:p.id,kind,accountId:'probe-only',payload},platformIds);const plan=await buildCatbusAction(task);Object.assign(row,{provider:plan.provider,contractMapped:true,command:plan.resource+' '+plan.action});}
     catch(error){row.reason=cleanText(error.message);}
     rows.push(row);
