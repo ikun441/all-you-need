@@ -4,3 +4,11 @@ data/
 .env
 .DS_Store
 coverage/
+work/
+output/playwright/
+.playwright-cli/
+*.db-shm
+*.db-wal
+
+.local-tools/
+artifacts/

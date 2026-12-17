@@ -3,26 +3,22 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22.13.0"
-  },
   "scripts": {
-    "dev": "tsx watch src/web/dev.ts",
-    "start": "tsx src/web/main.ts",
-    "mcp": "tsx src/mcp/main.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/**/*.test.ts"
+    "start": "node serve.mjs",
+    "dev": "node --watch-path=server --watch-path=serve.mjs serve.mjs",
+    "mcp:stdio": "node src/mcp/server.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "node --test server/*.test.mjs",
+    "probe": "node scripts/probe.mjs",
+    "setup:atp": "node scripts/setup-atp.mjs",
+    "setup:xhs": "node scripts/setup-xhs.mjs",
+    "setup": "npm run setup:atp && npm run setup:xhs"
   },
+  "engines": {
+    "node": ">=22.22.2"
+  },
+  "license": "GPL-3.0-or-later",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "express": "^5.3.0",
-    "zod": "^4.1.12"
-  },
-  "devDependencies": {
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.12",
-    "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
-  },
-  "license": "GPL-3.0-or-later"
+    "catbus-cli": "0.3.0"
+  }
 }

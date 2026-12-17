@@ -1,355 +1,246 @@
 const platformNames = { douyin: "抖音", xiaohongshu: "小红书", bilibili: "哔哩哔哩", wechat_channels: "视频号", kuaishou: "快手", weibo: "微博", xianyu: "闲鱼" };
-const platformLoginUrls = { douyin: "https://www.douyin.com/", xiaohongshu: "https://www.xiaohongshu.com/", bilibili: "https://passport.bilibili.com/login", wechat_channels: "https://channels.weixin.qq.com/", kuaishou: "https://www.kuaishou.com/", weibo: "https://weibo.com/", xianyu: "https://www.goofish.com/" };
-const kindNames = { collect: "采集预览", publish: "发布内容", comment: "发表评论", reply: "回复评论", message: "发送会话消息" };
-const capabilityNames = { collect_posts: "collect_posts", read_comments: "read_comments", publish_post: "publish_post", post_comment: "post_comment", reply_comment: "reply_comment", send_message: "send_message" };
-const capabilityLabels = { supported: "上游支持", partial: "部分支持", reference_only: "参考", planned: "规划中", research_required: "待核验", unsupported: "无" };
+const kindNames = { collect: "采集", publish: "发布内容", comment: "发表评论", reply: "回复评论", message: "发送会话消息" };
+const capabilityLabels = { supported: "命令已注册 · 未实测", partial: "命令可用 · 部分", reference_only: "仅供参考", planned: "规划中", research_required: "目录待核验", unsupported: "未接入" };
 const stateClass = { supported: "supported", partial: "partial", reference_only: "reference", planned: "planned", research_required: "research", unsupported: "unsupported" };
-let platformData = [];
+const platformData = [
+  { id: "douyin", name: "抖音", shortName: "抖", color: "#25252b", connector: "Catbus · douyin-cli · OpenMediaCrawl" },
+  { id: "xiaohongshu", name: "小红书", shortName: "红", color: "#e94b65", connector: "Catbus · xiaohongshu-mcp · xhs-mcp" },
+  { id: "bilibili", name: "哔哩哔哩", shortName: "B", color: "#00a1d6", connector: "Catbus · ATP · OpenMediaCrawl · BilibiliApis（排除）" },
+  { id: "wechat_channels", name: "视频号", shortName: "号", color: "#20a464", connector: "wx_channel · MatrixMedia（参考）" },
+  { id: "kuaishou", name: "快手", shortName: "快", color: "#ff6b2c", connector: "Catbus · ATP · KwaiGrow-Assistant" },
+  { id: "weibo", name: "微博", shortName: "微", color: "#e64b4b", connector: "Catbus · ATP · DMBox（参考）" },
+  { id: "xianyu", name: "闲鱼", shortName: "鱼", color: "#f1a530", connector: "Catbus · ATP · pyxianyu · xianyu-mcp-server" },
+];
+const sourceData = [
+  ["Catbus CLI", "cv-cat/catbus", "MIT", "0.3.0 · bb99450", "douyin bilibili kuaishou weibo xianyu xiaohongshu", "账号 Cookie/扫码校验和主任务适配器。", "本机运行依赖；不修改 Catbus 源码。", "runtime", "bb994501c4945376bbcc78cd860e4a24cfcc09e9"],
+  ["ATP", "WindustH/atp", "MIT", "固定 commit adfb90b", "weibo kuaishou bilibili xianyu", "微博扫码补充、微博/快手评论、B站消息及闲鱼搜索。", "本机编译的补充驱动；不提供微博/快手私信子命令。", "runtime", "adfb90b477a79b677414eb2c1fcae4792cebc325"],
+  ["xiaohongshu-mcp", "xpzouying/xiaohongshu-mcp", "Apache-2.0", "v2.8.0", "xiaohongshu", "小红书评论和回复补充驱动。", "本机 SHA-256 校验的 sidecar；保留 Apache-2.0。", "runtime_sidecar", "v2.8.0"],
+  ["douyin-cli", "CipherNoct/douyin-cli", "MIT", "2026-11-13", "douyin", "抖音评论读取、顶层评论和回复能力参考。", "仅参考，没有接入任务路由。", "reference_mit", "f9b73666ed1b24fcbbf208ed81b24acc3ff47688"],
+  ["OpenMediaCrawl", "Tommyapi/OpenMediaCrawl", "MIT", "2026-11-01", "douyin xiaohongshu bilibili kuaishou weibo", "多平台内容与评论采集能力参考。", "代码包含第三方来源；本项目未复制源码。", "reference_mit", "cd69576e9b5609654bbbeefdae738e0e1f13eff8"],
+  ["wx_channel", "nobiyou/wx_channel", "MIT", "2026-11-17", "wechat_channels", "视频号内容、评论和分页回复采集参考。", "未发现发评论能力；目前未接入统一账号和任务路由。", "reference_mit", "e73a23945c4d378d788a155406648ee825767f7b"],
+  ["KwaiGrow-Assistant", "niuhuoshan/KwaiGrow-Assistant", "MIT", "2026-03-14", "kuaishou", "快手浏览器自动化顶层评论 PoC。", "仅供能力参考，不是稳定逆向 API。", "reference_mit", "7a0b2136f341d20d02916fa3bf5d9ce3ac9a5060"],
+  ["DMBox", "Yipalex/dm-box", "MIT", "2026-11-07", "weibo", "微博私信读取和备份参考。", "只读，不发送私信；尚未集成浏览器扩展或存储。", "reference_mit", "c79b2f2cf18280288353161e8e839f1ad9dc55c1"],
+  ["pyxianyu", "DoLovya/pyxianyu", "MIT", "2026-08-23", "xianyu", "闲鱼商品与交易会话能力参考。", "交易会话不等于公开帖子评论；未接入。", "reference_mit", "6d666037df8d007443c0d8a83df0b928b57d9a0b"],
+  ["xhs-mcp", "Algovate/xhs-mcp", "MIT", "2026-12-10", "xiaohongshu", "搜索、详情、一级评论和发布能力参考。", "README 提及 xiaohongshu-mcp 来源，未接入。", "reference_mit", "b908a3747991936f3f8fb0ac242c4d0751e258a1"],
+  ["MatrixMedia", "hanliang97/MatrixMedia", "GPL-2.0", "2026-12-14", "douyin wechat_channels kuaishou", "多平台评论读取和回复能力参考。", "仅作能力参考，没有复制源码或加入运行依赖。", "reference", "f2064512415fd7364f82d2945d550a3bf4be8296"],
+  ["BilibiliApis", "cv-cat/BilibiliApis", "未声明", "2026-10-07", "bilibili", "B站接口与评论写入参考。", "未声明许可证；排除代码复制与运行依赖。", "excluded", "0234d8188b40314d011358d60424bb88fd291a1f"],
+  ["xianyu-mcp-server", "DoLovya/xianyu-mcp-server", "GPL-3.0（README 声称）", "2026-08-24", "xianyu", "闲鱼交易会话 MCP 参考。", "GitHub 许可证元数据待复核；未接入。", "reference", "0c5ab05892370ad01947120ed802a6c225c886e5"],
+];
 let commentsData = [];
-let activeCommentFilter = "all";
-let selectedCommentId = "";
-let accountData = [];
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, function (char) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]; });
+let taskData = [], accountData = [], runtimePlatforms = [], operationLogs = [], dependencies = [];
+let activeCommentFilter = "all", activeQRAccountId = "", stagedCookieAccountId = "", renameAccountId = "", qrPollTimer = null;
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+const listFrom = (value, key) => Array.isArray(value) ? value : (Array.isArray(value?.[key]) ? value[key] : []);
+async function api(path, options = {}) {
+  const response = await fetch(path, { ...options, headers: { accept: "application/json", ...(options.body ? { "content-type": "application/json" } : {}), ...(options.headers || {}) } });
+  const text = await response.text(); let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { body = { message: "服务器返回了无法读取的响应" }; }
+  if (!response.ok) throw new Error(body?.message || body?.error?.message || "请求失败（" + response.status + "）");
+  return body;
 }
-
-async function getJson(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error("请求失败：" + response.status);
-  return response.json();
+function itemFrom(value, key) { return value?.[key] || value?.data?.[key] || value?.data || value; }
+function setMessage(id, text, error = false) { const element = document.getElementById(id); if (!element) return; element.textContent = text || ""; element.className = "form-message" + (error ? " error" : (text ? " success" : "")); }
+function badge(item) { const state = item?.state || "unsupported"; return '<span class="cap-badge ' + (stateClass[state] || "unsupported") + '" title="' + escapeHtml(item?.note || "") + '">' + (capabilityLabels[state] || "无") + "</span>"; }
+function platformMark(platform) { return '<span class="platform-mark" style="--platform-color:' + escapeHtml(platform.color || "#6b7169") + '">' + escapeHtml(platform.shortName || platform.name?.slice(0, 1) || "?") + "</span>"; }
+function runtimeFor(platformId) { return runtimePlatforms.find(item => item.id === platformId) || {}; }
+function hasReadyAccount(platformId) { return accountData.some(account => account.platform === platformId && (account.ready === true)); }
+function runtimeCapability(platformId, kind) {
+  const runtime = runtimeFor(platformId);
+  if (kind !== "read_comments") return runtime.tasks?.[kind] || null;
+  const commands = runtime.commands || [];
+  const entry = commands.find(command => command.resource === "comment" && command.action === "list");
+  if (!entry) return { available: false, state: "unsupported", note: "Catbus 未注册评论读取命令" };
+  if (entry.status !== "implemented") return { available: false, state: entry.status === "planned" ? "planned" : "unsupported", note: entry.note || "Catbus 评论读取命令未实现" };
+  return { available: true, state: entry.upstream === "partial" ? "partial" : (entry.upstream === "full" ? "supported" : "research_required"), note: entry.note || "命令目录已注册；真实账号调用未验证" };
 }
-
-function badge(capability) {
-  const state = capability?.state ?? "unsupported";
-  return '<span class="cap-badge ' + (stateClass[state] || "unsupported") + '" title="' + escapeHtml(capability?.note || "") + '">' + capabilityLabels[state] + "</span>";
+function runtimeBadge(platformId, kind) {
+  const runtime = runtimeFor(platformId); const value = runtimeCapability(platformId, kind);
+  if (!value) return '<span class="cap-badge unsupported" title="正在读取本机运行时和适配器">检测中</span>';
+  const state = value.available ? (value.state === "partial" ? "partial" : (value.state === "research_required" ? "research" : "supported")) : (stateClass[value.state] || "unsupported");
+  const provider = value.provider || "catbus";
+  let label = runtime.runtime?.available === false ? "运行时未就绪" : (value.available ? (value.state === "partial" ? "能力受限" : (provider === "catbus" ? "命令已注册 · 未实测" : "适配器已接入 · 未实测")) : (value.state === "planned" ? "规划中" : (value.state === "research_required" ? "目录待核验" : "未接入")));
+  if(value.lastExecution)label=({succeeded:'实测成功',partial:'实测部分完成',failed:'实测失败'}[value.lastExecution.status]||label)+' · '+provider;
+  return '<span class="cap-badge ' + state + '" title="' + escapeHtml((value.note || "") + "；运行时/参数映射状态不代表真实账号调用已通过") + '">' + label + "</span>";
 }
-
-function platformMark(platform) {
-  return '<span class="platform-mark" style="--platform-color:' + escapeHtml(platform.color) + '">' + escapeHtml(platform.shortName) + "</span>";
+function executionStatus(platform) {
+  const runtime = runtimeFor(platform.id); const detail = runtime.runtime || runtime;
+  const kinds = [["collect", "采集"], ["publish", "发布"], ["comment", "评论"], ["reply", "回复"], ["message", "消息"]];
+  const providerName = id => ({ catbus: "Catbus", atp: "ATP", "xiaohongshu-mcp": "小红书 sidecar" }[id] || id || "Catbus");
+  const chips = kinds.map(([kind, label]) => { const value = runtimeCapability(platform.id, kind); const state = !value ? "检测中" : detail.available === false ? "运行时未就绪" : value.available ? (value.lastExecution ? ({succeeded:'实测成功',partial:'部分完成',failed:'实测失败'}[value.lastExecution.status]||'已接入') : "已接入 · 未实测") : (value.state === "planned" ? "规划中" : "未接入"); return '<span class="runtime-capability" title="' + escapeHtml(value?.note || detail.error || "本机执行适配器状态") + '">' + label + '：' + state + (value?.available ? ' · ' + escapeHtml(providerName(value.provider)) : "") + "</span>"; }).join("");
+  return '<div class="execution-status"><b>' + (detail.available === false ? "主运行时未就绪" : "本机任务路由") + '</b><div class="execution-tasks">' + chips + '</div><small class="runtime-disclaimer">适配器/参数映射状态不代表真实账号调用已验证</small></div>';
 }
-
+function providersFor(platformId) { const runtime=runtimeFor(platformId);const values=Object.values(runtime.tasks||{}).filter(item=>item?.available).map(item=>item.provider||"catbus");return [...new Set(values)].map(value=>({catbus:"Catbus",atp:"ATP","xiaohongshu-mcp":"xiaohongshu-mcp"}[value]||value)); }
 function renderPlatforms() {
-  const overview = document.getElementById("overview-platform-rows");
-  const matrix = document.getElementById("capability-rows");
-  const select = document.getElementById("task-platform");
-  overview.innerHTML = platformData.map(function (p) {
-    return '<tr><td><div class="platform-cell">' + platformMark(p) + '<b>' + escapeHtml(p.name) + "</b></div></td><td>" + badge(p.capabilities.collect_posts) + "</td><td>" + badge(p.capabilities.publish_post) + "</td><td>" + badge(p.capabilities.post_comment) + '</td><td><span class="connection-label">上游待接入</span></td></tr>';
-  }).join("");
-  matrix.innerHTML = platformData.map(function (p) {
-    return '<tr><td><div class="platform-cell">' + platformMark(p) + '<div><b>' + escapeHtml(p.name) + '</b><small>' + escapeHtml(p.connector) + "</small></div></div></td><td>" + badge(p.capabilities.collect_posts) + "</td><td>" + badge(p.capabilities.read_comments) + "</td><td>" + badge(p.capabilities.publish_post) + "</td><td>" + badge(p.capabilities.post_comment) + "</td><td>" + badge(p.capabilities.reply_comment) + "</td><td>" + badge(p.capabilities.send_message) + "</td><td><span class=\"source-note\">" + escapeHtml(p.connector) + "</span></td></tr>";
-  }).join("");
-  select.innerHTML = platformData.map(function (p) { return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + "</option>"; }).join("");
-  document.getElementById("account-platform").innerHTML = select.innerHTML;
-  document.getElementById("account-filter").innerHTML = '<option value="all">全部平台</option>' + select.innerHTML;
-  document.getElementById("log-platform").innerHTML = '<option value="all">全部平台</option>' + select.innerHTML;
-  updateAccountFields();
-  document.getElementById("metric-platforms").textContent = String(platformData.length);
+  const previous = Object.fromEntries(["task-platform", "account-filter", "log-platform", "qr-platform"].map(id => [id, document.getElementById(id)?.value]));
+  document.getElementById("overview-platform-rows").innerHTML = platformData.map(p => { return '<tr><td><div class="platform-cell">' + platformMark(p) + '<b>' + escapeHtml(p.name) + '</b></div></td><td>' + runtimeBadge(p.id, "collect") + '</td><td>' + runtimeBadge(p.id, "publish") + '</td><td>' + runtimeBadge(p.id, "comment") + '</td><td><span class="connection-label">' + (hasReadyAccount(p.id) ? "已连接" : "未连接") + '</span>' + executionStatus(p) + '</td></tr>'; }).join("");
+  document.getElementById("capability-rows").innerHTML = platformData.map(p => '<tr><td><div class="platform-cell">' + platformMark(p) + '<div><b>' + escapeHtml(p.name) + '</b><small>' + escapeHtml(p.connector) + '</small></div></div></td><td>' + runtimeBadge(p.id, "collect") + '</td><td>' + runtimeBadge(p.id, "read_comments") + '</td><td>' + runtimeBadge(p.id, "publish") + '</td><td>' + runtimeBadge(p.id, "comment") + '</td><td>' + runtimeBadge(p.id, "reply") + '</td><td>' + runtimeBadge(p.id, "message") + '</td><td>' + executionStatus(p) + '</td><td><span class="source-note">本机路由：' + escapeHtml(providersFor(p.id).join('、')||'无') + '；参考：' + escapeHtml(p.connector) + '</span></td></tr>').join("");
+  const options = platformData.map(p => '<option value="' + p.id + '">' + escapeHtml(p.name) + '</option>').join("");
+  document.getElementById("task-platform").innerHTML = options; document.getElementById("account-filter").innerHTML = '<option value="all">全部平台</option>' + options; document.getElementById("log-platform").innerHTML = '<option value="all">全部平台</option>' + options;
+  document.getElementById("qr-platform").innerHTML = options; document.getElementById("metric-platforms").textContent = String(platformData.length);
+  for (const [id, value] of Object.entries(previous)) { const select = document.getElementById(id); if (select && value && Array.from(select.options).some(option => option.value === value)) select.value = value; }
 }
-
+function renderSources() {
+  const labels = { runtime: "运行依赖", runtime_sidecar: "运行 sidecar", reference_mit: "MIT 参考", reference: "仅作参考", excluded: "排除" }; const classes = { runtime: "source-mit", runtime_sidecar: "source-optional", reference_mit: "source-reference", reference: "source-reference", excluded: "source-excluded" };
+  document.getElementById("source-cards").innerHTML = sourceData.map(([name, repo, license, date, ids, summary, caveat, disposition, revision]) => { const repoUrl = "https://github.com/" + repo; const names = ids.split(" ").map(id => platformNames[id] || id).join(" · "); const dep=dependencies.find(item=>item.repository===repo);const status=dep?(dep.status==='available'?'本机已安装':'本机未安装'):'未接入运行路由';const revisionUrl=revision.startsWith('v')?repoUrl+'/releases/tag/'+revision:repoUrl+'/commit/'+revision;return '<article class="source-card"><div class="source-card-top"><div><h3>' + escapeHtml(name) + '</h3><small>' + escapeHtml(repo) + '</small></div><span class="source-disposition ' + classes[disposition] + '">' + labels[disposition] + '</span></div><div class="source-meta"><span class="license-pill">' + escapeHtml(license) + '</span><span class="license-pill">' + status + '</span><span>' + escapeHtml(names) + '</span></div><p>' + escapeHtml(summary) + '</p><small class="source-caveat">' + escapeHtml(caveat) + '</small><small class="source-version">版本基线：<a href="' + revisionUrl + '" target="_blank" rel="noreferrer">' + escapeHtml(revision.slice(0, 7)) + '</a> · ' + escapeHtml(date) + '</small><a href="' + repoUrl + '" target="_blank" rel="noreferrer">查看上游 <span>↗</span></a></article>'; }).join("");
+}
+function renderComments() {
+  document.getElementById('comment-preview').innerHTML=commentsData.length?commentsData.slice(0,3).map(c=>'<article class="comment-line"><div><p>'+escapeHtml(c.text)+'</p><small>'+escapeHtml(platformNames[c.platform]+' · '+c.author)+'</small></div></article>').join(''):'<div class="empty-state">还没有采集评论。登录后可在评论收件箱读取指定帖子的评论。</div>';
+  document.getElementById('comment-count').textContent=commentsData.length+' 条本机记录';
+  document.getElementById('comment-rows').innerHTML=commentsData.length?commentsData.map((c,i)=>'<tr><td>'+escapeHtml(platformNames[c.platform]+' / '+c.author)+'</td><td>'+escapeHtml(c.text)+'</td><td>已采集</td><td>'+escapeHtml(new Date(c.time).toLocaleString('zh-CN'))+'</td><td><button class="row-action" data-comment-index="'+i+'">回复</button></td></tr>').join(''):'<tr><td colspan="5"><div class="empty-state">暂无评论记录，请先读取目标帖子评论。</div></td></tr>';
+  document.getElementById('comment-detail').innerHTML='<p class="detail-empty">点击回复可将真实帖子、评论 ID 和账号带入任务表单。</p>';
+  document.querySelectorAll('[data-comment-index]').forEach(button=>button.addEventListener('click',()=>{const c=commentsData[Number(button.dataset.commentIndex)];const form=document.getElementById('task-form');form.elements.platform.value=c.platform;form.elements.kind.value='reply';updateTaskFields();form.elements.accountId.value=c.accountId;form.elements.target.value=c.target;form.elements.commentId.value=c.commentId;form.elements.text.value='';if(form.elements.rootCommentId)form.elements.rootCommentId.value=c.rootCommentId||'';setView('tasks');}));
+  const select=document.getElementById('comments-account');if(select){const previous=select.value;select.innerHTML='<option value="">选择可调用账号</option>'+accountData.filter(a=>a.ready).map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(platformNames[a.platform]+' · '+a.label)+'</option>').join('');if([...select.options].some(o=>o.value===previous))select.value=previous;}
+}
+async function refreshComments(){try{commentsData=(await api('/api/comments')).comments||[];renderComments();}catch(error){showToast(error.message);}}
+function taskDetail(task) { const data = task.payload || task; if (task.kind === "collect") return "搜索：" + (data.searchTerm || "") + " · " + (data.searchTime || "") + " · 目标 " + (data.targetCount || ""); return data.title || data.text || data.target || data.searchTerm || "任务参数已保存"; }
+function taskStatus(task) { const map = { draft: "待执行", queued: "排队中", running: "执行中", success: "已完成", succeeded: "已完成", completed: "已完成", partial: "部分完成", failure: "失败", failed: "失败", interrupted: "执行中断", cancelled: "已取消", needs_confirmation: "待确认" }; return map[task.status] || task.status || "待执行"; }
 function taskCard(task) {
-  const label = platformNames[task.platform] || task.platform;
-  const account = accountData.find(function (item) { return item.id === task.accountId; });
-  const accountLabel = task.accountId ? (account?.label || "已删除的账号") : "未指定账号";
-  const summary = task.text || task.title || task.target || "未填写内容";
-  const time = new Date(task.createdAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-  return '<article class="task-item"><div class="task-item-top"><span class="task-platform-label">' + escapeHtml(label) + " · " + escapeHtml(kindNames[task.kind] || task.kind) + '</span><span class="status-draft">DRY-RUN</span></div><p>' + escapeHtml(summary) + '</p><small>' + escapeHtml(time) + " · " + escapeHtml(accountLabel) + " · " + escapeHtml(task.note) + "</small></article>";
+  const platform = platformNames[task.platform] || task.platform || "平台"; const created = task.createdAt || task.created_at || new Date().toISOString(); const status = taskStatus(task); const canExecute = !["running","cancelled"].includes(task.status || "draft");
+  const action = canExecute ? '<button class="row-action" data-execute-task="' + escapeHtml(task.id) + '">确认并执行</button>' : '<span class="muted-label">' + escapeHtml(status) + '</span>';
+  const controls=(['queued','draft'].includes(task.status)?'<button class="row-action" data-cancel-task="'+escapeHtml(task.id)+'">取消</button>':'')+(task.status!=='running'?'<button class="row-action" data-delete-task="'+escapeHtml(task.id)+'">删除</button>':'');
+  const results = task.lastRunId ? '<button class="row-action" data-task-results="'+escapeHtml(task.id)+'">查看结果</button><a class="row-action" href="/api/tasks/'+encodeURIComponent(task.id)+'/export?format=json">JSON</a><a class="row-action" href="/api/tasks/'+encodeURIComponent(task.id)+'/export?format=csv">CSV</a>' : '';
+  return '<article class="task-item"><div class="task-item-top"><span class="task-platform-label">' + escapeHtml(platform + " · " + (kindNames[task.kind] || task.kind)) + '</span><span class="status-draft">' + escapeHtml(status) + '</span></div><p>' + escapeHtml(taskDetail(task)) + '</p><small>' + escapeHtml(new Date(created).toLocaleString("zh-CN")) + ' · ' + escapeHtml(task.executionInterval ? "间隔 " + task.executionInterval : "单次") + '</small><div class="task-item-actions">' + action + controls + results + (task.lastError?'<p class="field-help">'+escapeHtml(task.lastError)+'</p>':'') + '</div></article>';
 }
-
-async function renderTasks() {
-  const data = await getJson("/api/v1/tasks");
-  const tasks = data.tasks || [];
-  const markup = tasks.length ? tasks.map(taskCard).join("") : '<div class="empty-state">还没有任务草稿<br /><small>创建一条 dry-run 任务试试</small></div>';
-  document.getElementById("recent-tasks").innerHTML = markup;
-  document.getElementById("all-tasks").innerHTML = tasks.length ? tasks.map(taskCard).join("") : '<div class="empty-state">暂无任务</div>';
-  document.getElementById("metric-tasks").textContent = String(tasks.length);
+async function executeTask(id) { const task = taskData.find(item => item.id === id); if (!task) return; const choice = window.confirm("即将通过已验证账号执行“" + (kindNames[task.kind] || task.kind) + "”。请确认平台、目标和内容均正确。继续吗？"); if (!choice) return; task.status="running";renderTasks();try { const result = await api("/api/tasks/" + encodeURIComponent(id) + "/execute", { method: "POST", body: JSON.stringify({ confirmed: true }) }); showToast(result?.message || "任务已提交执行"); await refreshTasks(); await refreshLogs(); await loadRuntime(); } catch (error) { showToast(error.message); await refreshTasks(); } }
+async function showTaskResults(id) {
+  try { const result=await api('/api/tasks/'+encodeURIComponent(id)+'/results?limit=100');let dialog=document.getElementById('task-results-dialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='task-results-dialog';dialog.className='results-dialog';document.body.append(dialog);}dialog.innerHTML='<div class="panel-heading"><h2>执行结果</h2><button class="text-button" id="close-results">关闭</button></div><p>共 '+escapeHtml(result.total)+' 条；当前显示最多 100 条。可用 JSON / CSV 导出全部数据。</p><pre></pre>';dialog.querySelector('pre').textContent=JSON.stringify(result,null,2);dialog.querySelector('#close-results').onclick=()=>dialog.close();dialog.showModal();} catch(error){showToast(error.message);}
 }
-
-function renderComments(comments) {
-  commentsData = comments || [];
-  const labelBySentiment = { "咨询": "consult", "正向": "positive", "待跟进": "follow" };
-  const visibleComments = commentsData.filter(function (comment) {
-    if (activeCommentFilter === "follow") return comment.sentiment === "待跟进";
-    if (activeCommentFilter === "positive") return comment.sentiment === "正向";
-    return true;
-  });
-  document.getElementById("comment-preview").innerHTML = commentsData.slice(0, 3).map(function (comment) {
-    return '<article class="comment-line"><span class="comment-platform-dot ' + escapeHtml(comment.platform) + '"></span><div><p>' + escapeHtml(comment.text) + '</p><small>' + escapeHtml(platformNames[comment.platform] || comment.platform) + " · " + escapeHtml(comment.time) + " · " + escapeHtml(comment.sentiment) + "</small></div></article>";
-  }).join("");
-  document.getElementById("comment-rows").innerHTML = visibleComments.map(function (comment) {
-    const type = labelBySentiment[comment.sentiment] || "consult";
-    const platform = platformData.find(function (item) { return item.id === comment.platform; });
-    const mark = platform ? platformMark(platform) : "";
-    return '<tr tabindex="0" aria-label="查看' + escapeHtml(comment.author) + '的评论详情" data-comment-row="' + escapeHtml(comment.id || "") + '" class="' + (comment.id === selectedCommentId ? "selected" : "") + '"><td><div class="comment-author"><b>' + escapeHtml(comment.author) + '</b><small>' + mark + escapeHtml(platformNames[comment.platform] || comment.platform) + '</small></div></td><td class="comment-text-cell">' + escapeHtml(comment.text) + '</td><td><span class="sentiment ' + type + '">' + escapeHtml(comment.sentiment) + '</span></td><td>' + escapeHtml(comment.time) + '</td><td><button class="row-action" title="创建回复草稿" data-reply-platform="' + escapeHtml(comment.platform) + '" data-post-id="' + escapeHtml(comment.postId || "") + '" data-comment-id="' + escapeHtml(comment.id || "") + '">起草回复</button></td></tr>';
-  }).join("");
-  document.getElementById("comment-count").textContent = visibleComments.length + " / " + commentsData.length + " 条示例记录";
-  const selectedComment = visibleComments.find(function (comment) { return comment.id === selectedCommentId; }) || visibleComments[0];
-  selectedCommentId = selectedComment?.id || "";
-  document.querySelectorAll("[data-comment-row]").forEach(function (row) {
-    row.classList.toggle("selected", row.dataset.commentRow === selectedCommentId);
-    row.addEventListener("click", function (event) {
-      if (event.target.closest("[data-reply-platform]")) return;
-      selectedCommentId = row.dataset.commentRow;
-      renderComments(commentsData);
-    });
-    row.addEventListener("keydown", function (event) {
-      if (event.target !== row || !["Enter", " "].includes(event.key)) return;
-      event.preventDefault();
-      selectedCommentId = row.dataset.commentRow;
-      renderComments(commentsData);
-      document.querySelector('[data-comment-row="' + selectedCommentId + '"]')?.focus();
-    });
-  });
-  renderCommentDetail(selectedComment);
-  document.querySelectorAll("#comment-rows [data-reply-platform]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      setView("tasks");
-      const form = document.getElementById("task-form");
-      form.elements.kind.value = "reply";
-      document.getElementById("task-platform").value = button.dataset.replyPlatform;
-      updateTaskAccounts();
-      form.elements.target.value = button.dataset.postId || "";
-      form.elements.commentId.value = button.dataset.commentId || "";
-      updateTaskFields();
-      form.elements.text.focus();
-    });
-  });
+async function taskOperation(id,action){if(action==='delete'&&!window.confirm('删除任务及本机结果？'))return;try{await api('/api/tasks/'+encodeURIComponent(id)+(action==='cancel'?'/cancel':''),{method:action==='cancel'?'POST':'DELETE'});await refreshTasks();}catch(error){showToast(error.message);}}
+function renderTasks() { document.querySelectorAll('[data-cancel-task]').forEach(b=>b.onclick=()=>void taskOperation(b.dataset.cancelTask,'cancel')); document.getElementById("recent-tasks").innerHTML = taskData.length ? taskData.slice(0, 3).map(taskCard).join("") : '<div class="empty-state">暂无已保存任务</div>'; document.getElementById("all-tasks").innerHTML = taskData.length ? taskData.map(taskCard).join("") : '<div class="empty-state">暂无任务</div>'; document.getElementById("metric-tasks").textContent = String(taskData.length); document.querySelectorAll("[data-task-results]").forEach(button=>button.addEventListener("click",()=>void showTaskResults(button.dataset.taskResults))); document.querySelectorAll("[data-cancel-task]").forEach(b=>b.onclick=()=>void taskOperation(b.dataset.cancelTask,"cancel"));document.querySelectorAll("[data-delete-task]").forEach(b=>b.onclick=()=>void taskOperation(b.dataset.deleteTask,"delete"));document.querySelectorAll("[data-execute-task]").forEach(button => button.addEventListener("click", () => void executeTask(button.dataset.executeTask))); }
+function renderAccounts() {
+  const filter = document.getElementById("account-filter").value; const visible = accountData.filter(account => filter === "all" || account.platform === filter);
+  document.getElementById("accounts-list").innerHTML = visible.length ? visible.map(account => { const p = platformNames[account.platform] || account.platform; const label = account.label || account.userName || p + "账号"; const cookieOk = account.cookieVerified === true || account.cookie_verified === true; const qrOk = account.qrVerified === true || account.qr_verified === true; const ready = account.ready === true; const id = escapeHtml(account.id); const resume = cookieOk && !qrOk ? '<button class="text-button" data-resume-qr="' + id + '">继续扫码</button>' : ""; const detail = account.userName || (ready ? "登录态已通过验证" : "待完成双重验证"); return '<article class="account-card"><div class="account-card-head">' + platformMark(platformData.find(item => item.id === account.platform) || { name: p, shortName: p.slice(0,1) }) + '<div><div class="account-name-row"><h3>' + escapeHtml(label) + '</h3><button class="account-rename" data-rename-account="' + id + '" aria-label="修改账号显示名称">修改名称</button></div><span>' + escapeHtml(p) + ' · ' + escapeHtml(detail) + '</span></div><span class="' + (ready ? "account-verified" : "status-draft") + '">' + (ready ? "可调用" : "待完成") + '</span></div><p>Cookie：' + (cookieOk ? "已验证" : "未验证") + '　扫码：' + (qrOk ? "已验证" : "未完成") + '</p>' + (account.lastError ? '<small class="field-help">' + escapeHtml(account.lastError) + '</small>' : "") + '<div class="account-meta"><span>更新于 ' + escapeHtml(new Date(account.updatedAt || account.updated_at || Date.now()).toLocaleString("zh-CN")) + '</span></div><div class="account-actions">' + resume + '<button class="text-button" data-delete-account="' + id + '">删除账号</button></div></article>'; }).join("") : '<div class="empty-state account-empty"><span class="account-empty-icon">＋</span><b>没有匹配的账号</b><small>先填写 Cookie 并完成扫码验证。</small></div>';
+  document.getElementById("accounts-count").textContent = accountData.length + " 个账号 · 双重验证后可调用"; document.getElementById("metric-accounts").textContent = String(accountData.filter(a => a.ready === true).length);
+  updateTaskAccountOptions();
+  document.querySelectorAll("[data-rename-account]").forEach(button => button.addEventListener("click", () => openRename(button.dataset.renameAccount))); document.querySelectorAll("[data-delete-account]").forEach(button => button.addEventListener("click", () => void deleteAccount(button.dataset.deleteAccount))); document.querySelectorAll("[data-resume-qr]").forEach(button => button.addEventListener("click", () => void beginQrLogin(button.dataset.resumeQr)));
 }
-
-function renderCommentDetail(comment) {
-  const detail = document.getElementById("comment-detail");
-  if (!comment) {
-    detail.innerHTML = '<p class="detail-empty">当前筛选下没有评论记录。</p>';
-    return;
-  }
-  const platform = platformData.find(function (item) { return item.id === comment.platform; });
-  const mark = platform ? platformMark(platform) : "";
-  const type = comment.sentiment === "待跟进" ? "follow" : comment.sentiment === "正向" ? "positive" : "";
-  detail.innerHTML = '<div class="detail-author">' + mark + '<div><b>' + escapeHtml(comment.author) + '</b><small>' + escapeHtml(platformNames[comment.platform] || comment.platform) + ' · ' + escapeHtml(comment.time) + '</small></div></div><div class="detail-field"><small>评论内容</small><p>' + escapeHtml(comment.text) + '</p></div><div class="detail-field"><small>情绪标签</small><span class="sentiment ' + type + '">' + escapeHtml(comment.sentiment) + '</span></div><div class="detail-field"><small>关联内容 ID</small><p>' + escapeHtml(comment.postId || "未提供") + '</p></div><button class="row-action" data-reply-platform="' + escapeHtml(comment.platform) + '" data-post-id="' + escapeHtml(comment.postId || "") + '" data-comment-id="' + escapeHtml(comment.id || "") + '">起草回复</button>';
-  const button = detail.querySelector("[data-reply-platform]");
-  button.addEventListener("click", function () {
-    setView("tasks");
-    const form = document.getElementById("task-form");
-    form.elements.kind.value = "reply";
-    document.getElementById("task-platform").value = button.dataset.replyPlatform;
-    updateTaskAccounts();
-    form.elements.target.value = button.dataset.postId || "";
-    form.elements.commentId.value = button.dataset.commentId || "";
-    updateTaskFields();
-    form.elements.text.focus();
-  });
+async function refreshAccounts() { try { const data = await api("/api/accounts"); accountData = listFrom(data, "accounts");  if (stagedCookieAccountId) { const pending = accountData.find(a => a.id === stagedCookieAccountId); if (pending && !(pending.ready || pending.qrVerified)) { const form = document.getElementById("qr-login-form"); form.elements.platform.value = pending.platform; form.elements.platform.disabled = true; form.elements.label.value = pending.label || ""; form.elements.cookie.value = ""; form.elements.cookie.required = false; document.getElementById("cookie-status").dataset.state = "success"; document.getElementById("cookie-status").textContent = "Cookie 已由 Catbus 验证并保存；请继续扫码确认同一账号。"; document.getElementById("start-qr-login").disabled = false; document.getElementById("save-account-cookie").disabled = true; } } renderAccounts(); renderPlatforms(); renderComments(); setMessage("accounts-message", ""); } catch (error) { document.getElementById("accounts-count").textContent = "账号服务不可用"; setMessage("accounts-message", error.message, true); } }
+function renderLogs() {
+  const platform = document.getElementById("log-platform").value;
+  const status = document.getElementById("log-status").value;
+  const accountSelect = document.getElementById("log-account");
+  const selectedAccount = accountSelect.value;
+  accountSelect.innerHTML = '<option value="all">全部账号</option>' + accountData.map(account => '<option value="' + escapeHtml(account.id) + '">' + escapeHtml((platformNames[account.platform] || account.platform) + " · " + (account.label || account.userName || account.id)) + '</option>').join("");
+  if (Array.from(accountSelect.options).some(option => option.value === selectedAccount)) accountSelect.value = selectedAccount;
+  const accountId = accountSelect.value;
+  const visible = operationLogs.filter(log => (platform === "all" || log.platform === platform) && (status === "all" || log.status === status) && (accountId === "all" || log.accountId === accountId));
+  const names = new Map(accountData.map(account => [account.id, account.label || account.userName || platformNames[account.platform] || account.platform]));
+  document.getElementById("logs-count").textContent = visible.length + " 条操作记录";
+  document.getElementById("log-rows").innerHTML = visible.length ? visible.map(log => '<tr><td>' + escapeHtml(new Date(log.createdAt || log.created_at).toLocaleString("zh-CN")) + '</td><td>' + escapeHtml(log.action || "操作") + '</td><td>' + escapeHtml((platformNames[log.platform] || log.platform || "") + (log.accountId ? " / " + (names.get(log.accountId) || log.accountId) : "")) + '</td><td>' + escapeHtml(log.status === "success" ? "成功" : "失败") + '</td><td>' + escapeHtml(log.summary || "") + '</td></tr>').join("") : '<tr><td colspan="5"><div class="empty-state">暂无操作记录</div></td></tr>';
 }
-
-function renderSources(sources) {
-  const labels = { mit_first: "MIT 优先", optional_sidecar: "可选 sidecar", reference_only: "仅作参考", excluded: "排除" };
-  const classes = { mit_first: "source-mit", optional_sidecar: "source-optional", reference_only: "source-reference", excluded: "source-excluded" };
-  document.getElementById("source-cards").innerHTML = sources.map(function (source) {
-    const repoUrl = "https://github.com/" + source.repo;
-    const commitUrl = repoUrl + "/commit/" + source.commit;
-    return '<article class="source-card"><div class="source-card-top"><div><h3>' + escapeHtml(source.name) + '</h3><small>' + escapeHtml(source.repo) + '</small></div><span class="source-disposition ' + (classes[source.disposition] || "source-reference") + '">' + (labels[source.disposition] || "参考") + '</span></div><div class="source-meta"><span class="license-pill">' + escapeHtml(source.license) + '</span><span>' + escapeHtml(source.platforms.join(" · ")) + '</span></div><p>' + escapeHtml(source.summary) + '</p>' + (source.caveat ? '<small class="source-caveat">' + escapeHtml(source.caveat) + '</small>' : '') + '<small class="source-version">版本基线：<a href="' + escapeHtml(commitUrl) + '" target="_blank" rel="noreferrer">' + escapeHtml(source.commit.slice(0, 7)) + '</a> · ' + escapeHtml(source.commitDate) + '</small><a href="' + escapeHtml(repoUrl) + '" target="_blank" rel="noreferrer">查看上游 <span>↗</span></a></article>';
-  }).join("");
-}
-
-function setView(view, updateHash) {
-  const titles = { overview: "工作台", accounts: "账号管理", platforms: "平台连接", tasks: "任务与分发", comments: "评论收件箱", logs: "操作日志", mcp: "Agent / MCP" };
-  if (!titles[view]) view = "overview";
-  if (updateHash !== false && window.location.hash !== "#" + view) window.history.replaceState(null, "", "#" + view);
-  document.querySelectorAll(".view").forEach(function (section) { section.classList.toggle("active", section.id === "view-" + view); });
-  document.querySelectorAll("[data-view]").forEach(function (button) { button.classList.toggle("active", button.dataset.view === view); if (button.dataset.view === view) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current"); });
-  document.getElementById("breadcrumb").textContent = titles[view] || "总览";
-  if (view === "tasks") renderTasks();
-  if (view === "accounts") renderAccounts();
-  if (view === "logs") renderLogs();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-document.querySelectorAll("[data-view]").forEach(function (button) { button.addEventListener("click", function () { setView(button.dataset.view); }); });
-document.querySelectorAll("[data-go]").forEach(function (button) { button.addEventListener("click", function () { setView(button.dataset.go); }); });
-window.addEventListener("hashchange", function () { setView(window.location.hash.slice(1), false); });
-setView(window.location.hash.slice(1) || "overview", false);
-const today = new Date();
-document.getElementById("today-date").textContent = today.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "short" });
-
-document.querySelectorAll("[data-comment-filter]").forEach(function (button) {
-  button.addEventListener("click", function () {
-    activeCommentFilter = button.dataset.commentFilter;
-    document.querySelectorAll("[data-comment-filter]").forEach(function (candidate) { candidate.classList.toggle("active", candidate === button); candidate.setAttribute("aria-pressed", String(candidate === button)); });
-    renderComments(commentsData);
-  });
-});
-
+async function refreshLogs() { try { const q = new URLSearchParams(); const p = document.getElementById("log-platform").value, s = document.getElementById("log-status").value, a = document.getElementById("log-account").value; if (p !== "all") q.set("platform", p); if (s !== "all") q.set("status", s); if (a !== "all") q.set("accountId", a); const data = await api("/api/logs" + (q.size ? "?" + q : "")); operationLogs = listFrom(data, "logs"); renderLogs(); } catch (error) { document.getElementById("logs-count").textContent = error.message; } }
+function renderDependencies() { const rows = dependencies; document.getElementById("dependency-count").textContent = rows.length + " 项依赖记录"; document.getElementById("dependency-summary").textContent = "本机运行时"; document.getElementById("dependency-rows").innerHTML = rows.length ? rows.map(dep => '<tr><td>' + escapeHtml(dep.name) + '</td><td>' + escapeHtml(dep.version || "未检测") + '</td><td>' + escapeHtml(dep.type || dep.role || "运行时") + '</td><td>' + escapeHtml(dep.installed || ["detected","available"].includes(dep.status) ? "已安装" : "缺失") + '</td><td>' + escapeHtml(dep.license || "—") + '</td><td>' + (dep.repository ? '<a href="' + (String(dep.repository).startsWith("http") ? escapeHtml(dep.repository) : 'https://github.com/' + escapeHtml(dep.repository)) + '" target="_blank" rel="noreferrer">上游 ↗</a>' : "—") + '</td><td></td></tr>').join("") : '<tr><td colspan="7"><div class="empty-state">当前未发现项目内第三方运行时依赖</div></td></tr>'; }
+function updateTaskAccountOptions() { const select = document.getElementById("task-account"); if (!select) return; const previous = select.value; const platform = document.getElementById("task-platform").value; const usable = accountData.filter(a => a.platform === platform && (a.ready === true)); select.innerHTML = '<option value="">选择双重验证账号</option>' + usable.map(a => '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.label || a.userName || a.id) + '</option>').join(""); if (usable.some(a => a.id === previous)) select.value = previous; }
 function updateTaskFields() {
   const form = document.getElementById("task-form");
   const kind = form.elements.kind.value;
-  const needsTarget = ["comment", "reply", "message"].includes(kind);
-  const commentIdField = document.getElementById("comment-id-field");
-  form.elements.target.required = needsTarget;
-  commentIdField.hidden = kind !== "reply";
-  form.elements.commentId.required = kind === "reply";
-}
-
-document.getElementById("task-kind").addEventListener("change", updateTaskFields);
-updateTaskFields();
-
-document.getElementById("task-form").addEventListener("submit", async function (event) {
-  event.preventDefault();
-  const formElement = event.currentTarget;
-  const form = new FormData(formElement);
-  const message = document.getElementById("task-message");
-  const payload = Object.fromEntries(form.entries());
-  if (!payload.accountId) delete payload.accountId;
-  try {
-    const response = await fetch("/api/v1/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "无法保存任务");
-    message.textContent = "已保存 dry-run 草稿，没有调用平台接口。";
-    message.className = "form-message success";
-    formElement.reset();
-    updateTaskAccounts();
-    updateTaskFields();
-    await renderTasks();
-  } catch (error) {
-    message.textContent = error instanceof Error ? error.message : "保存失败";
-    message.className = "form-message error";
-  }
-});
-
-document.getElementById("refresh-tasks").addEventListener("click", renderTasks);
-document.getElementById("task-platform").addEventListener("change", updateTaskAccounts);
-document.getElementById("new-account").addEventListener("click", function () { document.querySelector('#account-form input[name="label"]').focus(); document.getElementById("account-form-panel").scrollIntoView({ behavior: "smooth", block: "start" }); });
-document.getElementById("refresh-accounts").addEventListener("click", renderAccounts);
-document.getElementById("account-filter").addEventListener("change", renderAccountList);
-document.getElementById("account-platform").addEventListener("change", updateAccountFields);
-document.getElementById("account-session-type").addEventListener("change", updateAccountFields);
-document.getElementById("account-form").addEventListener("submit", async function (event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const message = document.getElementById("account-message");
-  const button = form.querySelector('button[type="submit"]');
-  const payload = Object.fromEntries(new FormData(form).entries());
-  button.disabled = true;
-  message.textContent = "正在加密保存…";
-  message.className = "form-message";
-  try {
-    const response = await fetch("/api/v1/accounts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "无法保存账号");
-    form.elements.session.value = "";
-    form.elements.label.value = "";
-    form.elements.note.value = "";
-    message.textContent = "登录态已加密保存，尚未验证有效性。";
-    await renderAccounts();
-  } catch (error) {
-    message.textContent = error instanceof Error ? error.message : "无法保存账号";
-    message.className = "form-message error";
-  } finally { button.disabled = false; }
-});
-
-function updateAccountFields() {
-  const platform = document.getElementById("account-platform").value || "douyin";
-  const link = document.getElementById("platform-login");
-  link.href = platformLoginUrls[platform];
-  link.innerHTML = "打开" + escapeHtml(platformNames[platform] || platform) + '登录页 <span aria-hidden="true">↗</span>';
-  const type = document.getElementById("account-session-type").value;
-  document.getElementById("session-label").textContent = type === "storage_state" ? "storageState JSON" : "Cookie 内容";
-  document.getElementById("account-session").placeholder = type === "storage_state" ? '{"cookies":[…],"origins":[…]}' : "name=value; another_name=another_value";
-  document.getElementById("session-help").textContent = type === "storage_state" ? "粘贴只包含选定平台域名的 storageState JSON。保存后不会回显会话原文。" : "只粘贴选定平台自己的 Cookie，请勿填写账号密码。保存后页面不会回显会话原文。";
-}
-
-async function renderAccounts() {
-  try {
-    const data = await getJson("/api/v1/accounts");
-    accountData = data.accounts || [];
-    renderAccountList();
-    updateTaskAccounts();
-    updateLogAccounts();
-    if (document.getElementById("view-logs").classList.contains("active")) renderLogs();
-  } catch (error) {
-    document.getElementById("accounts-count").textContent = "无法读取账号列表";
-    showToast(error.message || "无法读取账号");
-  }
-}
-
-function updateTaskAccounts() {
-  const select = document.getElementById("task-account");
-  const current = select.value;
-  const platform = document.getElementById("task-platform").value;
-  select.innerHTML = '<option value="">不指定账号</option>' + accountData.filter(function (account) { return account.platform === platform; }).map(function (account) { return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(account.label) + '（未验证）</option>'; }).join("");
-  if (Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
-}
-
-function updateLogAccounts() {
-  const select = document.getElementById("log-account");
-  const current = select.value;
-  select.innerHTML = '<option value="all">全部账号</option>' + accountData.map(function (account) { return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(platformNames[account.platform] + " · " + account.label) + '</option>'; }).join("");
-  if (Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
-}
-
-async function renderLogs() {
-  try {
-    const params = new URLSearchParams({ limit: "100" });
-    for (const name of ["platform", "status", "account"]) {
-      const value = document.getElementById("log-" + name).value;
-      if (value !== "all") params.set(name === "account" ? "accountId" : name, value);
-    }
-    const data = await getJson("/api/v1/logs?" + params);
-    const logs = data.logs || [];
-    const actions = { "account.create": "新增账号", "account.delete": "删除账号", "task.create": "创建任务", "mcp.task.create": "MCP 创建任务" };
-    document.getElementById("logs-count").textContent = "最近 " + logs.length + " 条记录（最多 100 条）";
-    document.getElementById("log-rows").innerHTML = logs.length ? logs.map(function (log) {
-      const account = accountData.find(function (item) { return item.id === log.accountId; });
-      const accountName = account?.label || (log.accountId ? "已删除的账号" : "未指定账号");
-      const time = new Date(log.createdAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-      return '<tr><td class="log-time">' + escapeHtml(time) + '</td><td>' + escapeHtml(actions[log.action] || log.action) + '</td><td class="log-context"><b>' + escapeHtml(platformNames[log.platform] || "工作区") + '</b><small>' + escapeHtml(accountName) + '</small></td><td><span class="sentiment ' + (log.status === "success" ? "positive" : "failed") + '">' + (log.status === "success" ? "成功" : "失败") + '</span></td><td>' + escapeHtml(log.summary) + '</td></tr>';
-    }).join("") : '<tr><td colspan="5"><div class="empty-state">暂无操作记录<small>创建账号或保存任务后会在这里显示。</small></div></td></tr>';
-  } catch (error) { showToast(error.message || "无法读取日志"); }
-}
-
-document.getElementById("refresh-logs").addEventListener("click", renderLogs);
-["log-platform", "log-status", "log-account"].forEach(function (id) { document.getElementById(id).addEventListener("change", renderLogs); });
-
-function renderAccountList() {
-  const filter = document.getElementById("account-filter").value;
-  const accounts = accountData.filter(function (account) { return filter === "all" || account.platform === filter; });
-  document.getElementById("accounts-count").textContent = accountData.length + " 个已保存账号 · " + accounts.length + " 个显示中";
-  document.getElementById("accounts-list").innerHTML = accounts.length ? accounts.map(function (account) {
-    const platform = platformData.find(function (item) { return item.id === account.platform; });
-    const date = new Date(account.updatedAt || account.createdAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-    return '<article class="account-card"><div class="account-card-head">' + (platform ? platformMark(platform) : "") + '<div><h3>' + escapeHtml(account.label) + '</h3><span>' + escapeHtml(platformNames[account.platform] || account.platform) + '</span></div><span class="status-draft">未验证</span></div>' + (account.note ? '<p>' + escapeHtml(account.note) + '</p>' : '') + '<div class="account-meta"><span>' + (account.sessionType === "storage_state" ? "storageState" : "Cookie") + ' · 已加密</span><span>' + escapeHtml(date) + '</span></div><div class="account-actions"><a href="' + escapeHtml(platformLoginUrls[account.platform]) + '" target="_blank" rel="noreferrer noopener">平台登录页 ↗</a><button class="text-button delete-account" data-delete-account="' + escapeHtml(account.id) + '">删除账号</button></div><div class="delete-confirm" data-delete-confirm="' + escapeHtml(account.id) + '" hidden><span>删除账号及保存的登录态？</span><button class="row-action" data-confirm-delete="' + escapeHtml(account.id) + '">确认删除</button><button class="text-button" data-cancel-delete="' + escapeHtml(account.id) + '">取消</button></div></article>';
-  }).join("") : '<div class="empty-state account-empty"><span class="account-empty-icon" aria-hidden="true">＋</span>尚未保存账号<small>添加平台账号后，登录态会加密保存在本机。</small></div>';
-  document.querySelectorAll("[data-delete-account]").forEach(function (button) { button.addEventListener("click", function () { document.querySelector('[data-delete-confirm="' + button.dataset.deleteAccount + '"]').hidden = false; }); });
-  document.querySelectorAll("[data-cancel-delete]").forEach(function (button) { button.addEventListener("click", function () { document.querySelector('[data-delete-confirm="' + button.dataset.cancelDelete + '"]').hidden = true; }); });
-  document.querySelectorAll("[data-confirm-delete]").forEach(function (button) {
-    button.addEventListener("click", async function () {
-      button.disabled = true;
-      try {
-        const response = await fetch("/api/v1/accounts/" + encodeURIComponent(button.dataset.confirmDelete), { method: "DELETE" });
-        if (!response.ok) throw new Error("无法删除账号");
-        await renderAccounts();
-        showToast("账号与登录态已删除");
-      } catch (error) { showToast(error.message); button.disabled = false; }
-    });
+  const platform = form.elements.platform.value;
+  form.querySelectorAll("[data-task-fields]").forEach(group => {
+    const visible = group.dataset.taskFields.split(/\s+/).includes(kind);
+    group.hidden = !visible;
+    group.querySelectorAll("input,select,textarea").forEach(input => input.disabled = !visible);
   });
-}
-document.getElementById("refresh-comments").addEventListener("click", function () { getJson("/api/v1/comments").then(function (data) { renderComments(data.comments); }).catch(function (error) { showToast(error.message); }); });
-document.getElementById("copy-config").addEventListener("click", async function () {
-  const text = document.getElementById("mcp-config").textContent;
-  try { await navigator.clipboard.writeText(text); showToast("MCP 配置已复制"); } catch { showToast("请手动复制配置"); }
-});
-function showToast(text) {
-  const toast = document.getElementById("toast");
-  toast.textContent = text;
-  toast.classList.add("show");
-  setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  form.querySelectorAll('[data-task-field="reply"]').forEach(field => {
+    field.hidden = kind !== "reply";
+    field.querySelectorAll("input").forEach(input => input.disabled = kind !== "reply");
+  });
+  form.querySelectorAll("[data-publish-platform]").forEach(field => {
+    const visible = kind === "publish" && field.dataset.publishPlatform === platform;
+    field.hidden = !visible;
+    field.querySelectorAll("input,select,textarea").forEach(input => input.disabled = !visible);
+  });
+  form.elements.searchTerm.required = kind === "collect";
+  form.elements.searchTime.required = kind === "collect";
+  form.elements.targetCount.required = kind === "collect";
+  form.elements.target.required = ["comment", "reply"].includes(kind);
+  form.elements.commentId.required = kind === "reply";
+  form.elements.accountId.required = true;
+  const itemField = document.getElementById("message-item-field");
+  itemField.hidden = platform !== "xianyu";
+  form.elements.itemId.disabled = platform !== "xianyu" || kind !== "message";
+  if (platform !== "xianyu") form.elements.itemId.value = "";
+  updateSearchTimeOptions(platform);
+  updateTaskAccountOptions();
 }
 
-Promise.all([getJson("/api/v1/platforms"), getJson("/api/v1/comments"), getJson("/api/v1/overview"), getJson("/api/v1/sources")]).then(function (values) {
-  platformData = values[0].platforms;
-  renderPlatforms();
-  renderComments(values[1].comments);
-  document.getElementById("metric-accounts").textContent = String(values[2].connectedAccounts);
-  document.getElementById("metric-sources").textContent = String(values[3].sources.length);
-  renderSources(values[3].sources);
-  renderAccounts();
-  renderTasks();
-}).catch(function (error) { showToast(error.message || "无法连接到本地服务"); });
+function updateSearchTimeOptions(platform) {
+  const select = document.querySelector('#task-form select[name="searchTime"]');
+  const note = document.getElementById("task-search-time-help");
+  const supported = runtimeFor(platform).fields?.searchTime;
+  if (!supported) {
+    note.textContent = "当前运行时的搜索时间范围会在参数预检时核对。";
+    return;
+  }
+  for (const option of select.options) option.disabled = option.value !== "all" && !supported.includes(option.value);
+  if (select.selectedOptions[0]?.disabled) select.value = "all";
+  note.textContent = supported.length > 1 ? "此平台可用范围：" + supported.map(value => ({ all: "全部时间", day: "最近一天", week: "最近一周", month: "最近一月", half_year: "最近半年", year: "最近一年" }[value] || value)).join("、") : "此平台当前只支持全部时间。";
+}
+function setView(view, updateHash = true) { const titles = { overview: "工作台", accounts: "账号管理", platforms: "平台连接", tasks: "任务与分发", comments: "评论收件箱", logs: "操作日志", mcp: "Agent / MCP", dependencies: "依赖管理" }; if (!titles[view]) view = "overview"; if (updateHash && location.hash !== "#" + view) history.replaceState(null, "", "#" + view); document.querySelectorAll(".view").forEach(section => section.classList.toggle("active", section.id === "view-" + view)); document.querySelectorAll("[data-view]").forEach(button => { button.classList.toggle("active", button.dataset.view === view); if (button.dataset.view === view) button.setAttribute("aria-current", "page"); else button.removeAttribute("aria-current"); }); document.getElementById("breadcrumb").textContent = titles[view]; if (view === "accounts") void refreshAccounts(); if (view === "tasks") void refreshTasks(); if (view === "comments") void refreshComments(); if (view === "logs") void refreshLogs(); if (view === "dependencies") void refreshDependencies(); if (view === "mcp") void refreshMcpSettings(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+function showToast(text) { const toast = document.getElementById("toast"); toast.textContent = text; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 2800); }
+function toLines(value) { return String(value || "").split(/\r?\n/).map(item => item.trim()).filter(Boolean); }
+function collectTaskPayload(form, data) { const payload = {}; for (const [key, value] of data.entries()) { if (["platform", "kind", "accountId", "executionInterval"].includes(key) || ["images", "tags", "topics", "mentions"].includes(key)) continue; if (typeof value === "string" && !value.trim()) continue; payload[key] = value; } for (const key of ["images", "tags", "topics", "mentions"]) { const values = toLines(data.get(key)); if (values.length) payload[key] = values; } for (const key of ["targetCount", "price", "postage", "originalPrice"]) if (payload[key] !== undefined) payload[key] = Number(payload[key]); if (payload.schedule) payload.schedule = new Date(payload.schedule).toISOString(); return payload; }
+function taskInputFromForm(form) { const data = new FormData(form); return { platform: data.get("platform"), kind: data.get("kind"), accountId: data.get("accountId"), payload: collectTaskPayload(form, data), executionInterval: data.get("executionInterval") || "" }; }
+function showTaskPreview(result) { const panel = document.getElementById("task-preview-result"); panel.hidden = false; panel.textContent = ["参数映射：" + result.command, "账号双重验证：" + (result.ready ? "通过" : "未通过或待重新验证"), "执行间隔：" + (result.minimumIntervalMs == null ? "不限制" : result.minimumIntervalMs + " 毫秒"), result.note || "预检未调用平台动作。"].join("\n"); }
+async function previewTaskFromForm() { const form = document.getElementById("task-form"); if (!form.reportValidity()) return null; const input = taskInputFromForm(form); const button = document.getElementById("preview-task"); button.disabled = true; setMessage("task-message", "正在检查统一参数和本机适配器映射…"); try { const result = await api("/api/tasks/preview", { method: "POST", body: JSON.stringify(input) }); showTaskPreview(result); setMessage("task-message", result.ready ? "参数预检通过；没有调用平台动作。" : "参数格式通过，但账号双重验证状态不可用。", !result.ready); return result; } catch (error) { const panel = document.getElementById("task-preview-result"); panel.hidden = false; panel.textContent = "预检失败：" + error.message; setMessage("task-message", error.message, true); return null; } finally { button.disabled = false; } }
+async function refreshTasks() { try { const data = await api("/api/tasks"); taskData = listFrom(data, "tasks"); renderTasks(); } catch (error) { document.getElementById("all-tasks").innerHTML = '<div class="empty-state">任务服务暂不可用：' + escapeHtml(error.message) + '</div>'; } }
+async function saveCookieStage() {
+  const form = document.getElementById("qr-login-form"); const platform = form.elements.platform.value; const cookie = form.elements.cookie.value; if (!cookie.trim()) { setMessage("account-message", "请先填写 Cookie。", true); return; }
+  const button = document.getElementById("save-account-cookie"); button.disabled = true; setMessage("account-message", "正在通过 Catbus 校验 Cookie…");
+  try { const result = await api("/api/accounts/cookie-stage", { method: "POST", body: JSON.stringify({ platform, label: form.elements.label.value.trim(), cookie }) }); const staged = itemFrom(result, "account") || result; stagedCookieAccountId = staged.id || result.id; if (!stagedCookieAccountId) throw new Error("服务未返回暂存账号 ID"); form.elements.cookie.value = ""; form.elements.cookie.required = false; form.elements.platform.disabled = true; document.getElementById("cookie-status").dataset.state = "success"; document.getElementById("cookie-status").textContent = "Cookie 已由 Catbus 验证并保存；请继续扫码确认同一账号。"; document.getElementById("start-qr-login").disabled = false; setMessage("account-message", "Cookie 校验通过。接下来获取二维码，确认与 Cookie 属于同一账号。"); await refreshAccounts(); }
+  catch (error) { setMessage("account-message", error.message, true); document.getElementById("cookie-status").dataset.state = "error"; document.getElementById("cookie-status").textContent = "Cookie 校验失败"; }
+  finally { button.disabled = Boolean(stagedCookieAccountId); }
+}
+function qrStatusText(status) { const values = { starting: "正在向登录提供方申请二维码…", waiting: "请使用对应平台 App 扫描二维码并确认登录。", waiting_for_scan: "请使用对应平台 App 扫描二维码并确认登录。", scanned: "已扫码，请在手机上确认登录。", authenticated: "平台已确认，正在检查账号是否与 Cookie 匹配…", complete: "扫码登录已完成，账号双重验证通过。", verified: "扫码登录已完成，账号双重验证通过。", failed: "扫码登录失败", expired: "二维码已过期，请重新获取。", cancelled: "登录已取消", mismatch: "扫码账号与 Cookie 账号不一致，未启用此账号。", qr_pending: "二维码正在准备，请稍候…", cookie_verified: "Cookie 已验证，请继续扫码。" }; return values[status] || status || values.starting; }
+async function beginQrLogin(accountId) {
+  clearInterval(qrPollTimer); activeQRAccountId = accountId || stagedCookieAccountId; if (!activeQRAccountId) { setMessage("account-message", "请先校验 Cookie。", true); return; }
+  const session = document.getElementById("qr-session"); session.hidden = false; const image = document.getElementById("qr-image"); const placeholder = document.getElementById("qr-placeholder"); image.hidden = true; placeholder.hidden = false; placeholder.textContent = "正在向登录提供方申请二维码…"; document.getElementById("qr-status").textContent = qrStatusText("starting");
+  try { await api("/api/accounts/" + encodeURIComponent(activeQRAccountId) + "/qr-login", { method: "POST", body: JSON.stringify({}) }); image.src = "/api/accounts/" + encodeURIComponent(activeQRAccountId) + "/qr.png?t=" + Date.now(); image.onload = () => { image.hidden = false; placeholder.hidden = true; }; image.onerror = () => { image.hidden = true; placeholder.hidden = false; placeholder.textContent = "登录提供方尚未生成二维码，请稍候…"; }; document.getElementById("qr-expiry").textContent = "请在本机页面扫码，登录会话由对应提供方管理。"; qrPollTimer = setInterval(() => void pollQrLogin(), 1800); await pollQrLogin(); }
+  catch (error) { document.getElementById("qr-status").textContent = error.message; document.getElementById("qr-status").classList.add("error"); }
+}
+async function pollQrLogin() { if (!activeQRAccountId) return; try { const result = await api("/api/accounts/" + encodeURIComponent(activeQRAccountId) + "/qr-login"); const state = result.state || result.status || result.login?.status; document.getElementById("qr-status").textContent = qrStatusText(state); if (result.qrReady === true || result.qrAvailable === true || result.qr_available === true) { const img = document.getElementById("qr-image"); if (img.hidden) img.src = "/api/accounts/" + encodeURIComponent(activeQRAccountId) + "/qr.png?t=" + Date.now(); } const verified = result.ready === true || result.status === "complete" || result.status === "verified" || result.state === "complete" || result.account?.ready === true; if (verified) { clearInterval(qrPollTimer); document.getElementById("qr-credential-status").dataset.state = "success"; document.getElementById("qr-credential-status").textContent = "Cookie 与扫码会话已通过同一账号校验。"; document.getElementById("qr-session").hidden = true; stagedCookieAccountId = ""; activeQRAccountId = ""; document.getElementById("qr-login-form").reset(); document.getElementById("qr-login-form").elements.cookie.required = true; document.getElementById("qr-login-form").elements.platform.disabled = false; document.getElementById("start-qr-login").disabled = true; document.getElementById("cookie-status").dataset.state = ""; document.getElementById("cookie-status").textContent = "Cookie 尚未校验"; setMessage("account-message", "账号已保存，可以在任务与分发中选择。"); await refreshAccounts(); }
+    if (["failed", "expired", "cancelled", "mismatch"].includes(state)) clearInterval(qrPollTimer);
+  } catch (error) { document.getElementById("qr-status").textContent = error.message; } }
+async function cancelQrLogin() { clearInterval(qrPollTimer); if (!activeQRAccountId) return; try { await api("/api/accounts/" + encodeURIComponent(activeQRAccountId) + "/qr-login", { method: "DELETE" }); } catch (error) { showToast(error.message); } activeQRAccountId = ""; document.getElementById("qr-session").hidden = true; document.getElementById("qr-image").src = ""; document.getElementById("qr-status").textContent = qrStatusText("cancelled"); }
+async function deleteAccount(id) { if (!window.confirm("删除这个工作台账号及其 Catbus 凭证？")) return; try { await api("/api/accounts/" + encodeURIComponent(id), { method: "DELETE" }); await refreshAccounts(); await refreshTasks(); showToast("账号已删除"); } catch (error) { showToast(error.message); } }
+function openRename(id) { const account = accountData.find(item => item.id === id); if (!account) return; renameAccountId = id; document.getElementById("account-rename-label").value = account.label || account.userName || ""; setMessage("account-rename-message", ""); document.getElementById("account-rename-modal").showModal(); }
+async function saveRename(event) { event.preventDefault(); if (!renameAccountId) return; const label = document.getElementById("account-rename-label").value.trim(); try { await api("/api/accounts/" + encodeURIComponent(renameAccountId), { method: "PATCH", body: JSON.stringify({ label }) }); document.getElementById("account-rename-modal").close(); await refreshAccounts(); showToast("账号显示名称已更新"); } catch (error) { setMessage("account-rename-message", error.message, true); } }
+async function refreshMcpSettings() {
+  try { const data = await api("/api/mcp/settings"); const s = data.settings || data; document.getElementById("mcp-http-form").hidden = false; document.querySelectorAll("#mcp-http-form input, #mcp-http-form select, #mcp-http-form button").forEach(control => control.disabled = false); document.getElementById("mcp-http-enabled").checked = !!s.enabled; document.getElementById("mcp-http-bind").value = s.bind || "127.0.0.1"; document.getElementById("mcp-http-port").value = s.port || 3418; document.getElementById("mcp-http-url").value = s.url || ""; document.getElementById("mcp-http-token").value = s.token || ""; document.getElementById("mcp-http-status").textContent = s.runtime?.status === "running" ? "运行中" : "已关闭"; document.getElementById("mcp-overview-title").textContent = s.runtime?.status === "running" ? "HTTP MCP 正在运行" : "stdio MCP 可供本机 Agent 使用；HTTP MCP 已关闭"; document.getElementById("mcp-overview-note").textContent = s.runtime?.status === "running" ? "HTTP MCP 地址：" + (s.url || "") + "；工具只返回账号元数据，不返回平台凭证。" : "需要局域网 Agent 访问时，在下方启用 HTTP MCP 并设置可访问的 URL。"; const httpConfig = s.clientConfig || JSON.stringify({ mcpServers: { "all-you-need": { url: s.url, headers: { Authorization: "Bearer " + s.token } } } }, null, 2); document.getElementById("mcp-http-client-config").textContent = httpConfig; void refreshMcpTools(); document.getElementById("copy-config").disabled = false; document.getElementById("copy-http-config").disabled = !s.enabled; }
+  catch (error) { document.getElementById("mcp-http-status").textContent = "未连接"; document.getElementById("mcp-http-client-config").textContent = error.message; }
+}
+async function refreshDependencies() { try { const data = await api("/api/dependencies"); dependencies = listFrom(data, "dependencies"); renderDependencies(); renderSources(); } catch (error) { document.getElementById("dependency-count").textContent = "运行时清单暂不可用"; document.getElementById("dependency-rows").innerHTML = '<tr><td colspan="7"><div class="empty-state">' + escapeHtml(error.message) + '</div></td></tr>'; } }
+async function loadRuntime() { try { const [platforms] = await Promise.all([api("/api/platforms")]); runtimePlatforms = listFrom(platforms, "platforms"); renderPlatforms(); updateTaskFields(); const ready = runtimePlatforms.some(item => item.runtime?.available); document.getElementById("runtime-capability-title").textContent = ready ? "本机适配器目录已读取" : "Catbus 主运行时暂不可用"; document.getElementById("runtime-capability-note").textContent = "能力来自 Catbus 命令目录与已安装补充适配器；注册和参数映射不代表真实账号调用已验证。"; document.getElementById("overview-runtime-title").textContent = ready ? "本机服务已连接" : "Catbus 主运行时暂不可用"; document.getElementById("overview-runtime-note").textContent = "任务和账号保存在本机；平台动作仅在明确执行后发起。"; } catch (error) { renderPlatforms(); document.getElementById("runtime-capability-title").textContent = "无法读取本机能力目录"; document.getElementById("runtime-capability-note").textContent = error.message; document.getElementById("overview-runtime-title").textContent = "本地 API 暂不可用"; document.getElementById("overview-runtime-note").textContent = error.message; } }
+function copyText(id) { const text = document.getElementById(id).textContent; if (!text || text.includes("正在") || text.includes("不可用")) return; navigator.clipboard.writeText(text).then(() => showToast("配置已复制")).catch(() => showToast("复制失败，请手动选择配置")); }
+document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
+document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => setView(button.dataset.go)));
+window.addEventListener("hashchange", () => setView(location.hash.slice(1), false));
+document.querySelectorAll("[data-comment-filter]").forEach(button => button.addEventListener("click", () => { activeCommentFilter = button.dataset.commentFilter; document.querySelectorAll("[data-comment-filter]").forEach(item => item.classList.toggle("active", item === button)); renderComments(); }));
+document.getElementById("task-kind").addEventListener("change", updateTaskFields);
+document.getElementById("task-platform").addEventListener("change", updateTaskFields);
+document.getElementById("preview-task").addEventListener("click", () => void previewTaskFromForm());
+document.getElementById("task-form").addEventListener("submit", async event => { event.preventDefault(); const form = event.currentTarget; const preview = await previewTaskFromForm(); if (!preview || !preview.ready) return; const task = taskInputFromForm(form); const button = form.querySelector('button[type="submit"]'); button.disabled = true; setMessage("task-message", "预检通过，正在保存任务…"); try { await api("/api/tasks", { method: "POST", body: JSON.stringify(task) }); setMessage("task-message", "任务已保存。只有点击“确认并执行”后才会调用平台。"); form.reset(); document.getElementById("task-preview-result").hidden = true; updateTaskFields(); await refreshTasks(); } catch (error) { setMessage("task-message", error.message, true); } finally { button.disabled = false; } });
+document.getElementById("refresh-tasks").addEventListener("click", () => void refreshTasks());
+document.getElementById("refresh-accounts").addEventListener("click", () => void refreshAccounts());
+document.getElementById("account-filter").addEventListener("change", renderAccounts);
+document.getElementById("refresh-logs").addEventListener("click", () => void refreshLogs());
+document.getElementById("log-platform").addEventListener("change", () => void refreshLogs()); document.getElementById("log-status").addEventListener("change", () => void refreshLogs()); document.getElementById("log-account").addEventListener("change", () => void refreshLogs());
+document.getElementById("refresh-comments").addEventListener("click", () => void refreshComments());
+document.getElementById("refresh-dependencies").addEventListener("click", () => void refreshDependencies());
+document.getElementById("save-account-cookie").addEventListener("click", () => void saveCookieStage());
+document.getElementById("qr-login-form").addEventListener("submit", event => { event.preventDefault(); if (!stagedCookieAccountId) { setMessage("account-message", "请先校验 Cookie。", true); return; } void beginQrLogin(stagedCookieAccountId); });
+document.getElementById("cancel-qr-login").addEventListener("click", () => void cancelQrLogin());
+document.getElementById("account-rename-form").addEventListener("submit", event => void saveRename(event)); document.getElementById("cancel-account-rename").addEventListener("click", () => document.getElementById("account-rename-modal").close());
+document.getElementById("mcp-http-form").addEventListener("submit", async event => { event.preventDefault(); const settings = { enabled: document.getElementById("mcp-http-enabled").checked, bind: document.getElementById("mcp-http-bind").value, port: Number(document.getElementById("mcp-http-port").value), url: document.getElementById("mcp-http-url").value.trim(), token: document.getElementById("mcp-http-token").value }; try { const result = await api("/api/mcp/settings", { method: "POST", body: JSON.stringify(settings) }); setMessage("mcp-http-message", result.message || "MCP 设置已保存"); await refreshMcpSettings(); } catch (error) { setMessage("mcp-http-message", error.message, true); } });
+document.getElementById("mcp-http-regenerate").addEventListener("click", () => { const bytes = new Uint8Array(32); crypto.getRandomValues(bytes); document.getElementById("mcp-http-token").value = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""); });
+document.getElementById("copy-config").addEventListener("click", () => copyText("mcp-config")); document.getElementById("copy-http-config").addEventListener("click", () => copyText("mcp-http-client-config"));
+document.getElementById("today-date").textContent = new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "short" });
+document.getElementById("metric-sources").textContent = String(sourceData.length);
+renderPlatforms(); renderSources(); renderComments(); renderTasks(); renderAccounts(); renderLogs(); renderDependencies(); updateTaskFields();
+setView(location.hash.slice(1) || "overview", false); void loadRuntime(); void refreshAccounts(); void refreshTasks(); void refreshLogs(); void refreshDependencies(); void refreshComments();
+
+setInterval(()=>{if(taskData.some(task=>task.status==='running'))void refreshTasks();},3000);
+
+document.getElementById('comments-collect-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const button=form.querySelector('button');button.disabled=true;setMessage('comments-message','正在读取评论…');try{const result=await api('/api/comments/collect',{method:'POST',body:JSON.stringify({accountId:form.elements.accountId.value,target:form.elements.target.value,limit:Number(form.elements.limit.value)})});setMessage('comments-message','已读取 '+result.count+' 条评论');await refreshComments();await refreshLogs();}catch(error){setMessage('comments-message',error.message,true);}finally{button.disabled=false;}});
+document.getElementById('reset-account-login').addEventListener('click',async()=>{if(activeQRAccountId)await cancelQrLogin();stagedCookieAccountId='';const form=document.getElementById('qr-login-form');form.reset();form.elements.platform.disabled=false;form.elements.cookie.required=true;document.getElementById('save-account-cookie').disabled=false;document.getElementById('start-qr-login').disabled=true;document.getElementById('cookie-status').textContent='请先校验 Cookie';setMessage('account-message','可选择新平台；已有账号记录保留在账号列表。');});
+async function refreshMcpTools(){try{const data=await api('/api/mcp/tools');const row=document.querySelector('.mcp-tool-row');if(row)row.parentElement.innerHTML=data.tools.map(t=>'<div class="mcp-tool-row"><span class="mcp-tool-group">工具</span><code>'+escapeHtml(t.name)+'</code><span>'+escapeHtml(t.description)+'</span></div>').join('');const config={mcpServers:{'all-you-need':{...data.stdio,env:{ALL_YOU_NEED_API_URL:location.origin}}}};document.getElementById('mcp-config').textContent=JSON.stringify(config,null,2);}catch(error){showToast(error.message);}}
+void refreshMcpTools();

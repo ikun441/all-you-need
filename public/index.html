@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f4f0" />
-    <meta name="description" content="all-you-need 本地内容运营工作台" />
+    <meta name="description" content="all-you-need 多平台运营工作台" />
     <link rel="icon" href="data:," />
     <title>all-you-need · 工作台</title>
     <link rel="stylesheet" href="/styles.css" />
@@ -37,145 +37,252 @@
 
         <p class="nav-label nav-label-lower">开发者</p>
         <nav class="main-nav" aria-label="开发者工具">
+          <button class="nav-item" data-view="dependencies" aria-label="依赖管理"><span class="nav-index">07</span><span>依赖管理</span></button>
           <button class="nav-item" data-view="mcp" aria-label="Agent / MCP"><span class="nav-index">↗</span><span>Agent / MCP</span></button>
         </nav>
 
         <div class="sidebar-bottom">
-          <div class="local-badge"><span></span>服务运行在本机</div>
-          <div class="user-card"><div class="avatar">AY</div><div><b>本地管理员</b><small>演示环境</small></div></div>
+          <div class="local-badge"><span></span>本地服务</div>
+          <div class="user-card"><div class="avatar">AY</div><div><b>本地管理员</b><small>个人工作区</small></div></div>
         </div>
       </aside>
 
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumbs"><span>个人工作区</span><i>/</i><b id="breadcrumb">工作台</b></div>
-          <div class="topbar-right"><span class="mode-pill"><span></span>本地演示</span><span id="today-date" class="today-date">本地运行</span></div>
+          <div class="topbar-right"><span class="mode-pill"><span></span>本地工作台</span><span id="today-date" class="today-date">本地运行</span></div>
         </header>
 
         <section class="view active" id="view-overview">
           <div class="page-heading">
-            <div><p class="eyebrow">工作区概览</p><h1>工作台</h1><p class="subtitle">查看平台能力、评论样本和最近创建的本地任务。</p></div>
+            <div><p class="eyebrow">工作区概览</p><h1>工作台</h1><p class="subtitle">查看本机运行时能力、账号状态和任务执行情况。</p></div>
             <button class="button button-primary" data-go="tasks">新建任务 <span aria-hidden="true">＋</span></button>
           </div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>演示模式</b><span>任务只会保存为本地 dry-run 草稿，不会访问或写入真实平台。</span></p><a href="#platforms" data-go="platforms">查看平台能力 <span aria-hidden="true">→</span></a></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b id="overview-runtime-title">正在检查本地服务</b><span id="overview-runtime-note">平台动作只会在明确执行任务后发起；能力目录状态不代表真实账号调用已验证。</span></p><a href="#platforms" data-go="platforms">查看平台能力 <span aria-hidden="true">→</span></a></div>
 
           <div class="metric-grid" aria-label="工作区数据">
             <article class="metric-card"><span>平台范围</span><strong id="metric-platforms">7</strong><small>国内内容与社交平台</small></article>
-            <article class="metric-card"><span>已连接账号</span><strong id="metric-accounts">0</strong><small>尚未配置真实账号</small></article>
-            <article class="metric-card"><span>任务草稿</span><strong id="metric-tasks">0</strong><small>仅在本地保存</small></article>
+            <article class="metric-card"><span>已连接账号</span><strong id="metric-accounts">0</strong><small>Cookie 与扫码均通过</small></article>
+            <article class="metric-card"><span>保存任务</span><strong id="metric-tasks">0</strong><small>任务记录保存在本机</small></article>
             <article class="metric-card"><span>参考仓库</span><strong id="metric-sources">0</strong><small>许可证与边界已记录</small></article>
           </div>
 
           <div class="content-grid">
             <section class="panel panel-wide">
-              <div class="panel-heading"><div><h2>平台能力</h2><p>状态反映上游参考项目，不代表账号已连接。</p></div><button class="text-button" data-go="platforms">查看完整矩阵 <span aria-hidden="true">→</span></button></div>
+              <div class="panel-heading"><div><h2>本机平台能力</h2><p>按 Catbus 命令目录和已安装补充适配器动态检测；真实账号调用需单独验证。</p></div><button class="text-button" data-go="platforms">查看完整矩阵 <span aria-hidden="true">→</span></button></div>
               <div class="table-wrap"><table><thead><tr><th>平台</th><th>采集</th><th>发布</th><th>发评论</th><th>当前状态</th></tr></thead><tbody id="overview-platform-rows"></tbody></table></div>
             </section>
             <section class="panel">
-              <div class="panel-heading"><div><h2>最近任务</h2><p>保存在本地 SQLite。</p></div><button class="text-button" data-go="tasks">全部任务 <span aria-hidden="true">→</span></button></div>
-              <div id="recent-tasks" class="task-list"><div class="empty-state">暂无任务草稿<br /><small>新建任务后会显示在这里</small></div></div>
-              <button class="button button-secondary button-full" data-go="tasks">创建任务草稿</button>
+              <div class="panel-heading"><div><h2>最近任务</h2><p>本机保存的任务及最近状态。</p></div><button class="text-button" data-go="tasks">全部任务 <span aria-hidden="true">→</span></button></div>
+              <div id="recent-tasks" class="task-list"><div class="empty-state">正在读取任务…</div></div>
+              <button class="button button-secondary button-full" data-go="tasks">新建任务</button>
             </section>
           </div>
 
           <div class="bottom-grid">
             <section class="panel">
-              <div class="panel-heading"><div><h2>评论样本</h2><p>统一字段结构预览，内容为模拟数据。</p></div><span class="sample-tag">演示数据</span></div>
+              <div class="panel-heading"><div><h2>最近采集评论</h2><p>从本机评论收件箱读取。</p></div><span class="sample-tag">本机数据</span></div>
               <div id="comment-preview" class="comment-preview"></div>
               <button class="text-button" data-go="comments">打开评论收件箱 <span aria-hidden="true">→</span></button>
             </section>
             <section class="panel boundary-panel">
-              <div class="panel-heading"><div><h2>运行边界</h2><p>当前版本只提供结构和演示数据。</p></div></div>
-              <dl class="boundary-list"><div><dt>平台会话</dt><dd>未连接</dd></div><div><dt>采集与发布</dt><dd>未启用</dd></div><div><dt>任务存储</dt><dd>本地 SQLite</dd></div></dl>
+              <div class="panel-heading"><div><h2>运行边界</h2><p>登录态由 Catbus 管理，工作台仅保存账号元数据。</p></div></div>
+              <dl class="boundary-list"><div><dt>账号调用</dt><dd>Cookie + 扫码配对</dd></div><div><dt>平台动作</dt><dd>执行前需确认</dd></div><div><dt>能力状态</dt><dd>目录检测 ≠ 实测</dd></div></dl>
               <button class="text-button" data-go="mcp">查看 Agent 接入 <span aria-hidden="true">→</span></button>
             </section>
           </div>
         </section>
 
         <section class="view" id="view-accounts">
-          <div class="page-heading"><div><p class="eyebrow">平台身份</p><h1>账号管理</h1><p class="subtitle">为每个平台分别保存账号与登录态，支持同一平台的多个账号。</p></div><button class="button button-primary" id="new-account">添加账号 <span aria-hidden="true">＋</span></button></div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>本地加密保存</b><span>登录态使用本机密钥加密；当前只保存、不校验有效性，平台连接器尚未启用。</span></p></div>
+          <div class="page-heading"><div><p class="eyebrow">平台身份</p><h1>账号管理</h1><p class="subtitle">先提交 Cookie，再完成平台扫码；两项凭证确认属于同一账号后，才可用于平台调用。</p></div></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>双重登录校验</b><span>Cookie 与扫码会话需要同时完成并匹配同一平台账号。凭证由 Catbus 管理，本工作台不展示已保存的 Cookie。</span></p></div>
           <div class="accounts-layout">
-            <section class="panel"><div class="panel-heading"><div><h2>账号列表</h2><p id="accounts-count">正在读取本地账号…</p></div><button class="text-button" id="refresh-accounts">刷新</button></div><div class="account-filters"><label class="sr-only" for="account-filter">按平台筛选账号</label><select id="account-filter"><option value="all">全部平台</option></select><span class="muted-label">保存成功后仍需平台验证</span></div><div id="accounts-list" class="accounts-list"></div><p id="accounts-message" class="form-message" role="status"></p></section>
-            <section class="panel account-form-panel" id="account-form-panel"><div class="panel-heading"><div><h2>添加账号</h2><p>先打开平台登录页，再导入该账号的会话信息。</p></div><span class="sample-tag">本机保存</span></div>
-              <form id="account-form" autocomplete="off">
-                <label>平台<select name="platform" id="account-platform"></select></label>
-                <a class="platform-login-link" id="platform-login" href="https://www.douyin.com/" target="_blank" rel="noreferrer noopener">打开抖音登录页 <span aria-hidden="true">↗</span></a>
-                <p class="field-help">在平台页面完成登录后，导入 Cookie 请求头或 Playwright storageState。这里不会采集浏览器中其他站点的信息。</p>
-                <label>账号名称<input name="label" required maxlength="80" placeholder="如：品牌主账号 / 个人账号" /></label>
-                <label>登录态格式<select name="sessionType" id="account-session-type"><option value="cookie">Cookie 请求头</option><option value="storage_state">Playwright storageState JSON</option></select></label>
-                <label><span id="session-label">Cookie 内容</span><textarea name="session" id="account-session" required rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="name=value; another_name=another_value"></textarea></label>
-                <p class="field-help" id="session-help">只粘贴选定平台自己的 Cookie，请勿填写账号密码。保存后页面不会回显会话原文。</p>
-                <label>备注 <span class="optional">可选</span><input name="note" maxlength="300" placeholder="用途、关联内容或负责人" /></label>
-                <div class="form-foot"><span>密钥与加密数据保存在本机</span><button class="button button-primary" type="submit">加密保存</button></div><p id="account-message" class="form-message" role="status"></p>
+            <section class="panel"><div class="panel-heading"><div><h2>账号列表</h2><p id="accounts-count">已保存账号</p></div><button class="text-button" id="refresh-accounts">刷新</button></div><div class="account-filters"><label class="sr-only" for="account-filter">按平台筛选账号</label><select id="account-filter"><option value="all">全部平台</option></select><span class="muted-label">凭证状态只显示校验结果</span></div><div id="accounts-list" class="accounts-list"></div><p id="accounts-message" class="form-message" role="status"></p></section>
+            <section class="panel account-form-panel" id="account-form-panel"><div class="panel-heading"><div><h2>添加平台账号</h2><p>提交 Cookie 并完成扫码确认后，账号才会启用。</p></div><span class="sample-tag">需完成两步</span></div>
+              <form id="qr-login-form" autocomplete="off">
+                <label>登录平台<select id="qr-platform" name="platform"></select></label>
+                <label for="account-label">账号显示名称 <span class="optional">可自定义，便于区分矩阵账号</span></label>
+                <input id="account-label" name="label" type="text" maxlength="100" autocomplete="off" placeholder="例如：品牌主号" />
+                <label for="account-cookie">平台 Cookie <span class="optional">必填；只用于与扫码登录态配对</span></label>
+                <textarea id="account-cookie" name="cookie" rows="4" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴该平台当前登录 Cookie"></textarea>
+                <p class="field-help" id="cookie-help">请从同一平台账号的已登录会话复制 Cookie。提交后只显示校验结果，不会回显凭证内容。</p>
+                <button type="button" class="text-button" id="reset-account-login">填写新账号</button><button class="button button-secondary" id="save-account-cookie" type="button">校验并暂存 Cookie</button>
+                <p class="field-help credential-status" id="cookie-status" role="status" aria-live="polite">Cookie 尚未校验</p>
+                <p class="field-help" id="qr-platform-help">Cookie 校验通过后，再获取二维码并在平台 App 中确认登录。</p>
+                <button class="button button-primary qr-start-button" id="start-qr-login" type="submit" disabled>获取登录二维码 <span aria-hidden="true">→</span></button>
+                <div class="qr-session" id="qr-session" hidden>
+                  <div class="qr-frame" id="qr-frame"><div class="qr-placeholder" id="qr-placeholder">正在向平台申请二维码…</div><img id="qr-image" alt="平台账号登录二维码" hidden /></div>
+                  <p class="qr-status" id="qr-status" role="status" aria-live="polite">等待获取二维码…</p>
+                  <p class="field-help credential-status" id="qr-credential-status" role="status" aria-live="polite">扫码会话尚未确认</p>
+                  <p class="field-help" id="qr-expiry"></p>
+                  <button class="text-button qr-cancel-button" id="cancel-qr-login" type="button">取消登录</button>
+                </div>
+                <p class="field-help qr-availability" id="qr-availability"></p>
+                <p id="account-message" class="form-message" role="status"></p>
               </form>
             </section>
           </div>
         </section>
 
         <section class="view" id="view-platforms">
-          <div class="page-heading"><div><p class="eyebrow">平台目录</p><h1>平台连接</h1><p class="subtitle">按平台查看采集、内容发布、评论与会话能力。</p></div></div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>能力状态不等于已连接</b><span>“上游支持”表示已找到相应参考实现；v0.0.1 不发起真实平台请求。</span></p></div>
+          <div class="page-heading"><div><p class="eyebrow">平台目录</p><h1>平台连接</h1><p class="subtitle">逐项显示本机适配器、参数映射和实测证据，并列出上游参考及许可信息。</p></div></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b id="runtime-capability-title">正在读取运行时能力</b><span id="runtime-capability-note">命令注册状态只说明当前运行时可以构建请求，不代表真实账号请求成功。</span></p></div>
           <section class="panel">
-            <div class="table-wrap"><table class="capability-table"><thead><tr><th>平台</th><th>采集内容</th><th>读评论</th><th>发内容</th><th>顶层评论</th><th>回复评论</th><th>会话消息</th><th>参考实现</th></tr></thead><tbody id="capability-rows"></tbody></table></div>
-            <div class="legend"><span><i class="legend-dot supported"></i>上游支持</span><span><i class="legend-dot partial"></i>部分支持</span><span><i class="legend-dot reference"></i>仅作参考</span><span><i class="legend-dot research"></i>待核验</span><span><i class="legend-dot unsupported"></i>未发现 / 不适用</span></div>
+            <div class="table-wrap"><table class="capability-table"><thead><tr><th>平台</th><th>采集内容</th><th>读评论</th><th>发内容</th><th>顶层评论</th><th>回复评论</th><th>会话消息</th><th>本地执行状态</th><th>上游参考</th></tr></thead><tbody id="capability-rows"></tbody></table></div>
+            <div class="legend"><span>已接入：本机有对应路由和参数映射，尚未代表真实平台验证</span><span>能力受限：适配器存在已知边界</span><span>规划中 / 未接入</span></div>
           </section>
-          <section class="panel source-panel"><div class="panel-heading"><div><h2>参考项目</h2><p>按适配器进程或 MCP sidecar 隔离接入，避免将平台协议耦合进核心。</p></div></div><div class="source-grid" id="source-cards"></div></section>
+          <section class="panel source-panel"><div class="panel-heading"><div><h2>参考项目</h2><p>卡片标注许可证、版本基线与当前角色。运行依赖状态以依赖管理页为准。</p></div></div><div class="source-grid" id="source-cards"></div></section>
         </section>
 
         <section class="view" id="view-tasks">
-          <div class="page-heading"><div><p class="eyebrow">任务中心</p><h1>任务与分发</h1><p class="subtitle">创建采集、发布、评论和回复草稿；当前所有操作均为 dry-run。</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">任务中心</p><h1>任务与分发</h1><p class="subtitle">统一创建采集、发布、评论、回复和会话消息任务，并在执行前校验参数与账号。</p></div></div>
           <div class="task-layout">
-            <section class="panel task-form-panel"><div class="panel-heading"><div><h2>新建任务</h2><p>草稿写入本地数据库，之后可接入审批与执行流程。</p></div><span class="status-draft">DRY-RUN</span></div>
+            <section class="panel task-form-panel"><div class="panel-heading"><div><h2>新建任务</h2><p>先做统一参数预检，再保存任务；执行时会再次校验能力与登录态。</p></div><span class="status-draft">本地服务</span></div>
               <form id="task-form">
                 <label>目标平台<select id="task-platform" name="platform"></select></label>
-                <label>任务类型<select id="task-kind" name="kind"><option value="collect">采集预览</option><option value="publish">发布内容</option><option value="comment">发表评论</option><option value="reply">回复评论</option><option value="message">发送会话消息</option></select></label>
-                <label>使用账号 <span class="optional">可选 · 仅记录账号关联</span><select id="task-account" name="accountId"><option value="">不指定账号</option></select></label>
-                <label id="target-field">目标链接或内容 ID <span class="optional">部分任务需要</span><input name="target" placeholder="粘贴公开链接或平台内容 ID" /></label>
-                <label id="comment-id-field" hidden>目标评论 ID<input name="commentId" placeholder="填写要回复的评论 ID" /></label>
-                <label>标题 <span class="optional">可选</span><input name="title" placeholder="内容标题" /></label>
-                <label>文本内容 <span class="optional">采集任务可留空</span><textarea name="text" rows="4" placeholder="输入准备发布或回复的文字"></textarea></label>
-                <div class="form-foot"><span>演示模式不会发送内容</span><button class="button button-primary" type="submit">保存本地草稿 <span aria-hidden="true">→</span></button></div>
+                <label>任务类型<select id="task-kind" name="kind"><option value="collect">采集</option><option value="publish">发布内容</option><option value="comment">发表评论</option><option value="reply">回复评论</option><option value="message">发送会话消息</option></select></label>
+                <label>使用账号 <span class="optional">仅显示双重验证已通过的账号</span><select id="task-account" name="accountId"><option value="">选择账号</option></select></label>
+                <div class="task-fields" data-task-fields="collect">
+                  <label>搜索词<input name="searchTerm" required maxlength="500" placeholder="输入要采集的关键词" /></label>
+                  <label>搜索时间<select name="searchTime" required><option value="all">全部时间</option><option value="day">最近一天</option><option value="week">最近一周</option><option value="month">最近一月</option><option value="half_year">最近半年</option><option value="year">最近一年</option></select><small class="field-help" id="task-search-time-help">可选范围会按所选适配器参数动态校验。</small></label>
+                  <label>目标总采集条数<input name="targetCount" type="number" inputmode="numeric" min="1" max="1000000" step="1" required placeholder="例如：200" /><small class="field-help">作为单次采集的条数上限；实际数量可能低于目标。</small></label>
+                </div>
+                <div class="task-fields" data-task-fields="publish" hidden>
+                  <label>标题 <span class="optional">标题、正文、图片或视频至少提供一项</span><input name="title" maxlength="1024" placeholder="内容标题" /></label>
+                  <label>正文 <textarea name="text" rows="4" maxlength="100000" placeholder="输入准备发布的内容"></textarea></label>
+                  <label>图片素材 <span class="optional">可选 · 每行一个 URL 或本地路径</span><textarea name="images" class="list-input" rows="3" placeholder="https://…/image-1.jpg"></textarea></label>
+                  <div class="form-grid-two"><label>视频 URL 或路径 <span class="optional">可选</span><input name="video" placeholder="https://…/video.mp4" /></label><label>封面 URL 或路径 <span class="optional">可选</span><input name="cover" placeholder="https://…/cover.jpg" /></label></div>
+                  <div class="form-grid-two"><label>标签 <span class="optional">每行一个</span><textarea name="tags" class="list-input" rows="2" placeholder="旅行"></textarea></label><label>话题 <span class="optional">每行一个</span><textarea name="topics" class="list-input" rows="2" placeholder="周末去哪儿"></textarea></label></div>
+                  <label>@用户 <span class="optional">每行一个用户名或 ID</span><textarea name="mentions" class="list-input" rows="2" placeholder="用户名或用户 ID"></textarea></label>
+                  <div class="form-grid-two"><label>地点 POI <span class="optional">可选</span><input name="poi" placeholder="地点 ID 或名称" /></label><label>内容分类 <span class="optional">可选</span><input name="category" placeholder="平台分类" /></label></div>
+                  <div class="form-grid-two"><label>可见范围<select name="visibility"><option value="">平台默认</option><option value="public">公开</option><option value="friends">朋友可见</option><option value="fans">关注者可见</option><option value="private">仅自己可见</option></select></label><label>计划发布时间 <span class="optional">可选</span><input name="schedule" type="datetime-local" /></label></div>
+                  <div class="form-grid-two xianyu-publish-field" data-publish-platform="xianyu" hidden><label>商品价格<input name="price" type="number" min="0" step="0.01" placeholder="例如：99.00" /></label><label>运费<input name="postage" type="number" min="0" step="0.01" placeholder="例如：6.00" /></label></div>
+                  <div class="form-grid-two xianyu-publish-field" data-publish-platform="xianyu" hidden><label>原价<input name="originalPrice" type="number" min="0" step="0.01" placeholder="可选" /></label><label>物流方式<input name="shipping" placeholder="按平台支持值填写" /></label></div>
+                </div>
+                <div class="task-fields" data-task-fields="comment reply" hidden>
+                  <label>帖子目标<input name="target" maxlength="8192" placeholder="粘贴帖子链接或内容 ID" /><small class="field-help" id="task-target-help">根据平台填写原帖链接或内容 ID。</small></label>
+                  <label data-task-field="reply" hidden>目标评论 ID<input name="commentId" maxlength="1024" placeholder="填写要回复的评论 ID" /></label>
+                  <label data-task-field="reply" hidden>根评论 ID（原生命令支持时填写）<input name="rootCommentId" maxlength="1024" /></label>
+                  <label>评论内容<textarea name="text" rows="4" maxlength="100000" placeholder="输入评论或回复内容"></textarea></label>
+                </div>
+                <div class="task-fields" data-task-fields="message" hidden>
+                  <p class="field-help message-target-help" id="message-target-help">收件人 ID 或会话 ID 必须填写一项。闲鱼可在指定收件人时附加商品 ID。</p>
+                  <label>收件人 ID<input name="recipientId" maxlength="1024" placeholder="平台用户 ID" /></label>
+                  <label>会话 ID<input name="conversationId" maxlength="1024" placeholder="会话 ID" /></label>
+                  <label id="message-item-field">闲鱼商品 ID <span class="optional">可选，仅闲鱼支持</span><input name="itemId" maxlength="1024" placeholder="关联商品 ID" /></label>
+                  <label>消息内容<textarea name="text" rows="4" maxlength="100000" placeholder="输入会话消息"></textarea></label>
+                </div>
+                <label class="interval-field">最短执行间隔 <span class="optional">可选 · 留空表示不限制间隔</span><input name="executionInterval" inputmode="text" pattern="[0-9]+(\.[0-9]+)?([smh])?" placeholder="如 300、30s、1.5m 或 1h" /><small class="field-help">服务端会阻止间隔内再次执行；它不会在后台自动重复调度。</small></label>
+                <div class="form-foot"><span>账号状态会在预检和执行时重新检查</span><span class="task-form-actions"><button class="button button-secondary" id="preview-task" type="button">预检参数</button><button class="button button-primary" type="submit">保存任务 <span aria-hidden="true">→</span></button></span></div>
+                <pre class="task-preview-result" id="task-preview-result" hidden></pre>
                 <p class="form-message" id="task-message" role="status"></p>
               </form>
             </section>
-            <section class="panel task-queue-panel"><div class="panel-heading"><div><h2>任务队列</h2><p>按创建时间查看本地草稿。</p></div><button class="text-button" id="refresh-tasks">刷新</button></div><div id="all-tasks" class="task-list"><div class="empty-state">暂无任务草稿</div></div></section>
+            <section class="panel task-queue-panel"><div class="panel-heading"><div><h2>任务队列</h2><p>查看已保存任务、执行状态和采集结果摘要。</p></div><button class="text-button" id="refresh-tasks">刷新</button></div><div id="all-tasks" class="task-list"><div class="empty-state">正在读取任务…</div></div></section>
           </div>
         </section>
 
         <section class="view" id="view-comments">
-          <div class="page-heading"><div><p class="eyebrow">互动工作区</p><h1>评论收件箱</h1><p class="subtitle">筛选评论样本，查看上下文，并创建待审核的回复草稿。</p></div><button class="button button-secondary" id="refresh-comments">刷新样本</button></div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>这里显示模拟评论</b><span>真实采集连接器尚未接入，评论样本只用于验证数据结构和工作流。</span></p></div>
-          <div class="inbox-layout">
-            <aside class="panel inbox-filters"><h2>筛选</h2><div class="filter-pills"><button class="filter-pill active" aria-pressed="true" data-comment-filter="all">全部评论</button><button class="filter-pill" aria-pressed="false" data-comment-filter="follow">待跟进</button><button class="filter-pill" aria-pressed="false" data-comment-filter="positive">正向反馈</button></div><div class="filter-note"><span class="filter-count" id="comment-count">4 条示例记录</span><small>按情绪标签查看样本</small></div></aside>
+          <div class="page-heading"><div><p class="eyebrow">互动工作区</p><h1>评论收件箱</h1><p class="subtitle">读取真实评论，查看上下文，并创建回复任务。</p></div><button class="button button-secondary" id="refresh-comments">刷新记录</button></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>真实账号读取</b><span>选择完成双重验证的账号和帖子；评论不会自动回复。</span></p></div>
+          <section class="panel" style="padding:20px;margin-bottom:20px"><form id="comments-collect-form" class="form-grid"><label>账号<select id="comments-account" name="accountId" required></select></label><label>帖子 ID / 完整链接<input name="target" required maxlength="8192" /></label><label>读取条数<input name="limit" type="number" min="1" max="100" value="20" required /></label><button class="button button-primary" type="submit">读取评论</button></form><p id="comments-message" class="form-message" role="status"></p></section><div class="inbox-layout">
+            <aside class="panel inbox-filters"><h2>筛选</h2><div class="filter-pills"><button class="filter-pill active" aria-pressed="true" data-comment-filter="all">全部评论</button><button class="filter-pill" aria-pressed="false" data-comment-filter="follow">待跟进</button><button class="filter-pill" aria-pressed="false" data-comment-filter="positive">正向反馈</button></div><div class="filter-note"><span class="filter-count" id="comment-count">0 条本机记录</span><small>读取结果保存在本机</small></div></aside>
             <section class="panel inbox-list"><div class="panel-heading"><div><h2>评论列表</h2><p>选择一条记录查看详情。</p></div></div><div class="table-wrap"><table><thead><tr><th>平台 / 用户</th><th>评论内容</th><th>标签</th><th>时间</th><th></th></tr></thead><tbody id="comment-rows"></tbody></table></div></section>
-            <aside class="panel comment-detail-panel"><div class="panel-heading"><div><h2>评论详情</h2><p>统一字段预览</p></div><span class="sample-tag">样本</span></div><div id="comment-detail" class="comment-detail"><p class="detail-empty">选择一条评论查看内容与回复目标。</p></div></aside>
+            <aside class="panel comment-detail-panel"><div class="panel-heading"><div><h2>评论详情</h2><p>统一字段预览</p></div><span class="sample-tag">采集记录</span></div><div id="comment-detail" class="comment-detail"><p class="detail-empty">选择一条评论查看内容与回复目标。</p></div></aside>
           </div>
         </section>
 
         <section class="view" id="view-logs">
-          <div class="page-heading"><div><p class="eyebrow">审计记录</p><h1>操作日志</h1><p class="subtitle">查看本地账号管理和任务草稿的处理结果，不记录登录态或内容正文。</p></div><button class="button button-secondary" id="refresh-logs">刷新日志</button></div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>仅记录管理事件</b><span>日志保存在本机，可按平台和账号筛选；失败记录不包含表单内容或 Cookie。</span></p></div>
+          <div class="page-heading"><div><p class="eyebrow">审计记录</p><h1>操作日志</h1><p class="subtitle">查看账号校验、任务预检和平台动作的本地记录。</p></div><button class="button button-secondary" id="refresh-logs">刷新日志</button></div>
           <section class="panel"><div class="log-filters"><label>平台<select id="log-platform"><option value="all">全部平台</option></select></label><label>结果<select id="log-status"><option value="all">全部结果</option><option value="success">成功</option><option value="failure">失败</option></select></label><label>账号<select id="log-account"><option value="all">全部账号</option></select></label><span id="logs-count" class="muted-label"></span></div><div class="table-wrap"><table class="logs-table"><thead><tr><th>时间</th><th>操作</th><th>平台 / 账号</th><th>结果</th><th>说明</th></tr></thead><tbody id="log-rows"></tbody></table></div></section>
         </section>
 
         <section class="view" id="view-mcp">
-          <div class="page-heading"><div><p class="eyebrow">Agent 工具</p><h1>MCP 接入</h1><p class="subtitle">让 Agent 查询账号与日志，按平台和账号创建本地任务草稿。</p></div></div>
-          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>写操作只创建草稿</b><span>MCP 工具不会登录平台或自动发送评论、消息和内容。</span></p></div>
-          <section class="panel mcp-panel"><div class="panel-heading"><div><h2>本地 MCP Server</h2><p>通过 stdio 提供标准 MCP tools。</p></div><span class="live-indicator"><i></i>可启动</span></div><div class="code-block"><div class="code-head"><span>客户端配置示例</span><button id="copy-config" class="copy-button">复制</button></div><pre><code id="mcp-config">{
-  "mcpServers": {
-    "all-you-need": {
-      "command": "npm",
-      "args": ["--prefix", "/path/to/all-you-need", "run", "mcp"],
-      "env": { "AYN_MODE": "demo" }
-    }
-  }
-}</code></pre></div><div class="tool-list"><h3>当前工具</h3><div><code>list_platform_capabilities</code><span>查看平台能力矩阵与来源</span></div><div><code>list_recent_tasks</code><span>查询最近的 dry-run 任务</span></div><div><code>list_accounts</code><span>按平台与状态查询已保存账号</span></div><div><code>get_account</code><span>按 ID 查看账号元数据，不返回登录态</span></div><div><code>list_operation_logs</code><span>按平台、账号和结果筛选操作日志</span></div><div><code>prepare_platform_action</code><span>指定 accountId 创建草稿，校验账号平台并记录结果</span></div><div><code>list_demo_comments</code><span>读取界面验证用模拟评论</span></div></div></section>
+          <div class="page-heading"><div><p class="eyebrow">Agent 工具</p><h1>MCP 接入</h1><p class="subtitle">通过本机 stdio 或启用受令牌保护的 HTTP 端点接入 Agent。</p></div></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b id="mcp-overview-title">读取 MCP 服务状态…</b><span id="mcp-overview-note">MCP 工具与 Web 工作台共用同一套账号、任务和能力接口。</span></p></div>
+          <div class="mcp-layout">
+            <section class="panel mcp-settings-panel" aria-labelledby="mcp-settings-title">
+              <div class="panel-heading mcp-panel-heading"><div><p class="mcp-kicker">连接方式 01</p><h2 id="mcp-settings-title">HTTP 服务</h2><p>在本机运行，也可以填写局域网内 Agent 可访问的 URL。</p></div><span class="live-indicator" id="mcp-http-indicator" role="status" aria-live="polite"><i></i><span id="mcp-http-status">读取状态…</span></span></div>
+              <form id="mcp-http-form" class="mcp-settings-form">
+                <label class="mcp-enable-row"><input id="mcp-http-enabled" type="checkbox" /><span><b>启用 HTTP MCP 访问</b><small>监听范围可选本机或所有网卡；跨设备访问使用下方 URL 和令牌。</small></span></label>
+                <div class="mcp-settings-grid">
+                  <label>监听范围<select id="mcp-http-bind"><option value="127.0.0.1">仅本机（127.0.0.1）</option><option value="0.0.0.0">局域网（所有网卡）</option></select><small class="field-help">需要跨设备连接时选择“局域网”。</small></label>
+                  <label>监听端口<input id="mcp-http-port" type="number" min="1024" max="65535" step="1" required /><small class="field-help">默认 3418；端口占用时保存会提示。</small></label>
+                </div>
+                <label>Agent 访问 URL<input id="mcp-http-url" type="url" maxlength="2048" required placeholder="http://192.168.1.8:3418/mcp" /><small class="field-help" id="mcp-http-url-help">填写 Agent 可访问的主机名或局域网 IPv4，路径可自定义。仅在可信局域网使用。</small></label>
+                <label>访问令牌<span class="mcp-token-row"><input id="mcp-http-token" type="text" autocomplete="off" spellcheck="false" required minlength="32" maxlength="128" /><button class="button button-secondary" id="mcp-http-regenerate" type="button">重新生成</button></span><small class="field-help">HTTP 客户端配置会使用此令牌；保存新令牌后，旧令牌立即失效。</small></label>
+                <div class="form-foot"><span>保存后应用到本机服务</span><button class="button button-primary" type="submit">保存 MCP 设置 <span aria-hidden="true">→</span></button></div>
+                <p class="form-message" id="mcp-http-message" role="status"></p>
+              </form>
+            </section>
+            <aside class="mcp-connect-column" aria-label="客户端连接配置">
+              <section class="panel mcp-connect-panel"><div class="panel-heading"><div><p class="mcp-kicker">客户端配置</p><h2>添加到 Agent</h2><p>复制与你的 Agent 部署方式匹配的配置。</p></div></div>
+                <div class="mcp-connection-note"><span class="mcp-connection-mark" aria-hidden="true">↗</span><div><b>同一局域网</b><span>使用 HTTP 配置中的 URL 与访问令牌。</span></div></div>
+                <div class="code-block mcp-client-block"><div class="code-head"><span>HTTP MCP 客户端配置</span><button id="copy-http-config" class="copy-button" type="button">复制</button></div><pre><code id="mcp-http-client-config">正在读取配置…</code></pre></div>
+                <div class="mcp-connection-note mcp-local-note"><span class="mcp-connection-mark" aria-hidden="true">⌂</span><div><b>运行在本机</b><span>通过 stdio 启动服务，适合与本机 Agent 配合。</span></div></div>
+                <div class="code-block mcp-stdio-block"><div class="code-head"><span>本机 stdio 客户端配置</span><button id="copy-config" class="copy-button" type="button">复制</button></div><pre><code id="mcp-config">正在读取配置…</code></pre></div>
+              </section>
+            </aside>
+          </div>
+          <section class="panel mcp-tools-panel" aria-labelledby="mcp-tools-title"><div class="panel-heading"><div><p class="mcp-kicker">工具目录</p><h2 id="mcp-tools-title">当前可用工具</h2><p>Web 工作台和 stdio / HTTP MCP 共享这些工具。</p></div><span class="sample-tag">MCP</span></div>
+            <div class="tool-list">
+              <div class="mcp-tool-row"><span class="mcp-tool-group">平台</span><code>list_platforms</code><span>读取本机 Catbus 命令目录中的任务能力。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">任务</span><code>list_tasks</code><span>查询已保存的采集、发布、评论、回复与消息任务。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">账号</span><code>list_accounts</code><span>按平台和状态查询已保存账号。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">账号</span><code>get_account</code><span>按 ID 查看账号元数据，不返回登录态。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">日志</span><code>list_operation_logs</code><span>按平台、账号和结果筛选操作日志。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">任务</span><code>create_task</code><span>按五类统一契约校验并保存任务。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">执行</span><code>execute_task</code><span>调用方需传 confirmed=true；服务端仍检查账号双重登录态与能力。</span></div>
+              <div class="mcp-tool-row"><span class="mcp-tool-group">预检</span><code>preview_task</code><span>仅校验参数和命令映射，不会调用平台动作。</span></div>
+            </div>
+          </section>
         </section>
 
-        <footer class="footer"><span>© 2026 ikun441</span><span>GPL-3.0-or-later</span><span>本地演示 · 不连接真实平台</span><a href="https://github.com/ikun441/all-you-need/blob/main/LICENSE" target="_blank" rel="noreferrer">许可证与无担保声明 ↗</a></footer>
+        <section class="view" id="view-dependencies">
+          <div class="page-heading"><div><p class="eyebrow">项目组件</p><h1>依赖管理</h1><p class="subtitle">查看项目声明的运行依赖与本机检测结果。</p></div><button class="button button-secondary" id="refresh-dependencies">刷新清单</button></div>
+          <div class="notice"><span class="notice-mark" aria-hidden="true">i</span><p><b>受控运行时依赖</b><span>当前工作台按 package.json 和 lockfile 安装依赖。第三方参考仓库及许可边界见“平台连接”。</span></p></div>
+          <div class="dependency-layout">
+            <section class="panel dependency-form-panel"><div class="panel-heading"><div><h2>添加运行依赖</h2><p>通过项目 manifest 和 lockfile 管理，避免仅在本机安装而未记录。</p></div><span class="sample-tag">开发者操作</span></div>
+              <div class="dependency-form">
+                <p>将依赖声明为精确版本，并提交 lockfile 后重启服务。当前页面提供清单查看，不会直接修改项目依赖。</p>
+                <code class="inline-command">npm install --save-exact &lt;package&gt;@&lt;version&gt;</code>
+                <p id="dependency-message" class="form-message" role="status"></p>
+              </div>
+            </section>
+            <section class="panel dependency-list-panel"><div class="panel-heading"><div><h2>直接依赖</h2><p id="dependency-count">正在读取依赖清单…</p></div><span class="dependency-summary" id="dependency-summary"></span></div>
+              <div class="table-wrap"><table class="dependencies-table"><thead><tr><th>包</th><th>声明版本</th><th>类型</th><th>安装状态</th><th>许可证</th><th>上游仓库</th><th></th></tr></thead><tbody id="dependency-rows"><tr><td colspan="7"><div class="empty-state">正在读取依赖清单…</div></td></tr></tbody></table></div>
+            </section>
+          </div>
+        </section>
+
+        <footer class="footer"><span>© 2026 ikun441</span><span>GPL-3.0-or-later</span><span>本机服务 · 平台动作需人工确认</span><a href="https://github.com/ikun441/all-you-need/blob/main/LICENSE" target="_blank" rel="noreferrer">许可证与无担保声明 ↗</a></footer>
       </main>
     </div>
+    <dialog class="verification-modal" id="qr-verification-modal" aria-labelledby="qr-verification-title">
+      <div class="verification-modal-content">
+        <p class="eyebrow">抖音安全验证</p>
+        <h2 id="qr-verification-title">输入短信验证码</h2>
+        <p class="subtitle">仅当登录提供方返回验证码挑战时才会显示此表单。</p>
+        <form id="qr-verification-form" autocomplete="one-time-code">
+          <label for="qr-verification-code">短信验证码</label>
+          <input id="qr-verification-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required placeholder="输入 6 位数字" />
+          <p id="qr-verification-message" class="form-message" role="status"></p>
+          <div class="verification-actions"><button class="button button-secondary" id="cancel-qr-verification" type="button">取消登录</button><button class="button button-primary" id="submit-qr-verification" type="submit">提交验证码</button></div>
+        </form>
+      </div>
+    </dialog>
+    <dialog class="verification-modal account-rename-modal" id="account-rename-modal" aria-labelledby="account-rename-title">
+      <div class="verification-modal-content">
+        <h2 id="account-rename-title">修改账号名称</h2>
+        <p class="subtitle">修改后只影响工作台显示名称。</p>
+        <form id="account-rename-form">
+          <label for="account-rename-label">账号名称</label>
+          <input id="account-rename-label" name="label" type="text" minlength="1" maxlength="100" required autocomplete="off" />
+          <p id="account-rename-message" class="form-message" role="status"></p>
+          <div class="verification-actions"><button class="button button-secondary" id="cancel-account-rename" type="button">取消</button><button class="button button-primary" id="save-account-rename" type="submit">保存名称</button></div>
+        </form>
+      </div>
+    </dialog>
     <div class="toast" id="toast" role="status"></div>
   </body>
 </html>
